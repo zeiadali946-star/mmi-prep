@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MMI Quick-Fire</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f2740">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Quick-Fire">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <button class="brand" id="homeBtn" aria-label="Quick-Fire home">
+    <span class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></span>Quick-Fire</button>
+  <a class="btn sm ghost" id="backLink" href="../">MMI Circuit</a>
+  <button class="btn sm ghost hidden" id="quitBtn">End session</button>
+</div></header>
+<main id="app"></main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+// If questions.js has a typing mistake, say where instead of showing a blank page.
+window.addEventListener('error', e => { if ((e.filename||'').includes('questions.js')) window.questionError = e.message + ' (line ' + e.lineno + ')'; });
+</script>
+<script src="questions.js"></script>
+<script src="marking.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
