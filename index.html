@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMI Circuit Simulator</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f2740">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="MMI Prep">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{
+  --bg:#f3f7fb; --surface:#ffffff; --surface-2:#eef4fa; --line:#dbe5ef;
+  --ink:#16324f; --ink-2:#4d6680; --ink-3:#7890a8;
+  --blue:#1f64b0; --blue-d:#174f8d; --blue-l:#e3eefa; --teal:#0f8a83;
+  --amber:#c98200; --red:#c63b33; --green:#24865a;
+  --radius:16px; --shadow:0 1px 2px rgba(22,50,79,.06),0 6px 24px rgba(22,50,79,.06);
+  /* chart roles */
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --series-4:#f2a600; --series-ink:#191919;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;line-height:1.25}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem}
+.muted{color:var(--ink-2)} .small{font-size:.875rem} .tiny{font-size:.78rem}
+.hidden{display:none!important}
+
+/* header */
+header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:20px;padding:12px 24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em}
+.brand .logo{width:32px;height:32px;border-radius:9px;background:var(--blue);display:grid;place-items:center;color:#fff}
+nav.tabs{display:flex;gap:4px;margin-left:auto}
+nav.tabs button{border:0;background:none;padding:8px 14px;border-radius:10px;color:var(--ink-2);font-weight:600}
+nav.tabs button:hover{background:var(--surface-2);color:var(--ink)}
+nav.tabs button[aria-selected=true]{background:var(--blue-l);color:var(--blue-d)}
+
+main{max-width:1180px;margin:0 auto;padding:28px 24px 80px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px}
+.grid{display:grid;gap:20px}
+.g2{grid-template-columns:1.25fr 1fr}
+@media (max-width:900px){.g2{grid-template-columns:1fr}}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+
+/* buttons */
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 16px;border-radius:11px;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:var(--blue-d)}
+.btn.primary:disabled{background:#9db8d6;border-color:#9db8d6;cursor:not-allowed}
+.btn.ghost{border-color:transparent;background:none;color:var(--ink-2)}
+.btn.ghost:hover{background:var(--surface-2);color:var(--ink)}
+.btn.danger{color:var(--red)}
+.btn.lg{padding:14px 22px;font-size:1.05rem;border-radius:13px}
+.btn.sm{padding:6px 11px;font-size:.85rem;border-radius:9px}
+
+/* form */
+label.field{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.9rem}
+.input{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:#fff;min-width:0}
+.input:focus,.btn:focus-visible,textarea:focus{outline:3px solid #b9d3f0;outline-offset:1px;border-color:var(--blue)}
+.switch{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;user-select:none}
+.switch input{appearance:none;width:42px;height:24px;border-radius:99px;background:#c8d5e2;position:relative;transition:background .2s;cursor:pointer;flex:none}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch input:checked{background:var(--blue)}
+.switch input:checked::after{left:21px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.stepper button{border:0;background:none;width:34px;height:34px;color:var(--blue-d);font-weight:700;font-size:1.1rem}
+.stepper button:hover{background:var(--surface-2)}
+.stepper button:disabled{color:#b8c6d4;cursor:default;background:none}
+.stepper span{min-width:30px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+
+.cat-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.cat-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.cat-row.off{background:var(--surface-2);opacity:.7}
+.cat-row .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.cat-row .nm{font-weight:600}
+.cat-row .avail{font-size:.8rem;color:var(--ink-3)}
+
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:700;letter-spacing:.02em;text-transform:uppercase;background:var(--surface-2);color:var(--ink-2)}
+.chip .dot{width:8px;height:8px;border-radius:50%}
+
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media (max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpi .v{font-size:1.7rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi .l{font-size:.82rem;color:var(--ink-2);font-weight:600}
+
+/* station */
+.station-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.progress-dots{display:flex;gap:5px}
+.progress-dots i{width:22px;height:6px;border-radius:3px;background:#d3dfeb}
+.progress-dots i.done{background:var(--blue)}
+.progress-dots i.cur{background:var(--teal)}
+.st-grid{display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start}
+@media (max-width:900px){.st-grid{grid-template-columns:1fr}}
+.timer-card{display:flex;flex-direction:column;align-items:center;gap:16px;position:sticky;top:84px}
+.ring-wrap{position:relative;width:280px;height:280px}
+.ring-wrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring-track{stroke:#e3ecf6}
+.ring-prog{stroke:var(--blue);transition:stroke .6s ease, stroke-dashoffset .12s linear}
+.ring-wrap.warn .ring-prog{stroke:var(--amber)}
+.ring-wrap.crit .ring-prog{stroke:var(--red)}
+.ring-wrap.reading .ring-prog{stroke:var(--teal)}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring-time{font-size:4.2rem;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1;transition:color .6s}
+.ring-wrap.warn .ring-time{color:var(--amber)}
+.ring-wrap.crit .ring-time{color:var(--red)}
+.ring-phase{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-2);margin-top:10px}
+.ring-wrap.paused .ring-time{opacity:.45}
+.rec{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:700;color:var(--red);padding:5px 12px;border-radius:99px;background:#fbeceb}
+.rec i{width:9px;height:9px;border-radius:50%;background:var(--red);animation:pulse 1.4s infinite}
+.rec.off{color:var(--ink-3);background:var(--surface-2)} .rec.off i{background:var(--ink-3);animation:none}
+@keyframes pulse{50%{opacity:.25}}
+.meter{width:160px;height:6px;border-radius:3px;background:#e3ecf6;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:var(--teal);transition:width .08s}
+
+.prompt{font-size:1.12rem;line-height:1.65}
+.prompt .figure{display:flex;justify-content:center;padding:12px;background:#fff;border:1px dashed var(--line);border-radius:12px;margin:8px 0}
+table.dt{border-collapse:collapse;margin:12px 0;font-size:.95rem;font-variant-numeric:tabular-nums}
+table.dt th,table.dt td{border:1px solid var(--line);padding:6px 12px;text-align:left}
+table.dt th{background:var(--surface-2);font-weight:700}
+ol.tasklist{margin:8px 0;padding-left:22px} ol.tasklist li{margin:4px 0}
+
+.panel-int{border:1px solid #f0d9a6;background:#fffaf0;border-radius:14px;padding:18px;margin-top:20px}
+.panel-int h3{display:flex;align-items:center;gap:8px;color:#8a5a00}
+.blurbox{position:relative}
+.blurbox.blur .blur-content{filter:blur(7px);user-select:none;pointer-events:none}
+.blurbox .reveal{position:absolute;inset:0;display:none;align-items:center;justify-content:center}
+.blurbox.blur .reveal{display:flex}
+.probe-box{margin-top:18px;border-left:4px solid var(--teal);background:#effaf8;padding:12px 16px;border-radius:0 12px 12px 0;font-weight:600}
+ul.clean{margin:8px 0 0;padding-left:20px} ul.clean li{margin:5px 0}
+
+/* handover */
+.handover{max-width:640px;margin:40px auto;text-align:center}
+.handover .big{font-size:2rem;font-weight:700;letter-spacing:-.02em;margin:10px 0}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}
+.who div{border:1px solid var(--line);border-radius:14px;padding:16px;background:#fff}
+.who .r{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3)}
+.who .n{font-size:1.25rem;font-weight:700}
+
+/* review */
+.strong li{margin:7px 0}
+.rate-grid{display:grid;grid-template-columns:150px 1fr;gap:12px 16px;align-items:center;margin-top:12px}
+.rate-grid .crit{font-weight:700}
+.rate-grid .crit small{display:block;font-weight:500;color:var(--ink-3);font-size:.78rem}
+.scale{display:flex;gap:6px}
+.scale button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:1.05rem;color:var(--ink-2)}
+.scale button:hover{border-color:var(--blue);color:var(--blue)}
+.scale button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+textarea.input{width:100%;min-height:80px;resize:vertical}
+audio{width:100%;margin-top:6px}
+
+/* summary + history */
+table.list{width:100%;border-collapse:collapse;font-size:.92rem}
+table.list th{text-align:left;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);padding:8px 10px;border-bottom:1px solid var(--line)}
+table.list td{padding:10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+table.list tr:last-child td{border-bottom:0}
+.score{font-weight:700}
+.chart-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:16px;height:3px;border-radius:2px;display:inline-block}
+.chart-box{position:relative}
+.chart-box svg{display:block;width:100%;height:auto;overflow:visible}
+.tt{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);border-radius:10px;padding:10px 12px;font-size:.82rem;min-width:170px;z-index:5;transform:translate(-50%,-100%);white-space:nowrap}
+.tt .h{font-weight:700;margin-bottom:4px}
+.tt .r{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.tt .r i{width:10px;height:3px;border-radius:2px;display:inline-block;margin-right:6px}
+.empty{padding:40px;text-align:center;color:var(--ink-2)}
+details.sess{border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:10px}
+details.sess summary{padding:12px 16px;cursor:pointer;display:flex;gap:12px;align-items:center;list-style:none}
+details.sess summary::-webkit-details-marker{display:none}
+details.sess .body{padding:0 16px 14px}
+.bank-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.bank-item .t{font-weight:600}
+.notice{background:var(--blue-l);color:var(--blue-d);border-radius:12px;padding:12px 16px;font-size:.9rem}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;font-weight:600;font-size:.9rem;z-index:50;opacity:0;transition:opacity .3s}
+.toast.show{opacity:1}
+kbd{font:600 .75rem ui-monospace,Menlo,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:#fff}
+
+/* live transcript + Leeds mode */
+.live-tx{margin-top:20px;border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:12px 16px}
+.live-tx .tx{max-height:120px;overflow-y:auto;margin-top:4px;font-size:.95rem;overflow-wrap:anywhere}
+.live-tx .tx i{color:var(--ink-2)}
+.leeds-notes{margin-top:20px}
+.leeds-notes textarea{min-height:130px}
+.saved-notes{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0}
+
+/* typed answers, checklist marker, plan mode */
+textarea.bigbox{width:100%;min-height:260px;font-size:16px;font-weight:400;margin-top:8px}
+.checks{list-style:none;margin:10px 0 0;padding:0}
+.checks label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer}
+.checks input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--blue)}
+.offline-ok{text-align:center;margin:0}
+
+/* phone screens only */
+@media (max-width:520px){
+  .top-in{gap:6px;padding:10px 12px}
+  .brand{font-size:.88rem;gap:7px;white-space:nowrap}
+  .brand .logo{width:28px;height:28px;flex:none}
+  nav.tabs{gap:0}
+  nav.tabs button{padding:8px 7px;font-size:.82rem;white-space:nowrap}
+  main{padding:16px 12px 60px}
+  .card{padding:18px 16px;min-width:0}
+  .grid,.st-grid{grid-template-columns:minmax(0,1fr)}
+  .timer-card{position:static}
+  .ring-wrap{width:200px;height:200px}
+  .ring-time{font-size:3rem}
+  .rate-grid{grid-template-columns:1fr;gap:6px}
+  .rate-grid .scale{margin-bottom:10px}
+  table.list,table.dt{display:block;overflow-x:auto}
+  .figure svg{max-width:100%;height:auto}
+  .bank-item{flex-wrap:wrap}
+  .who{gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .who div{padding:10px 6px}
+  .who div div{border:0;padding:0;overflow-wrap:anywhere}
+  .input{font-size:16px} /* stops iPhone zooming in when you tap a box */
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><div class="logo" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    </div>MMI Circuit</div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-view="setup" aria-selected="true">Circuit</button>
+      <button role="tab" data-view="history">Progress</button>
+      <button role="tab" data-view="bank">Station bank</button>
+    </nav>
+  </div>
+</header>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+
+<script>
+const STATIONS = [
+/* ===================== ETHICS ===================== */
+{id:'eth-gillick', c:'ethics', t:'Contraception for a 15-year-old',
+ p:`You are a GP. Sophie, aged 15, attends alone and asks to be prescribed the combined contraceptive pill. She has a 17-year-old boyfriend and says she will have sex whether or not you prescribe it. She begs you not to tell her parents.<br><br><b>How would you approach this consultation?</b>`,
+ q:['What is Gillick competence and how would you assess it?','How do the Fraser guidelines differ from Gillick competence?','What would change if Sophie were 12, or her boyfriend were 25?','When might you have to break confidentiality?'],
+ s:['Identifies the tension: autonomy and confidentiality vs safeguarding and best interests','Explains Gillick competence – can she understand, retain and weigh the information and communicate a decision?','Applies the Fraser guidelines specifically to contraception (cannot be persuaded to tell parents, likely to have sex anyway, health would suffer, in her best interests)','Encourages – but does not force – her to involve a parent or trusted adult','Screens for safeguarding red flags: age gap, coercion, exploitation, alcohol/drugs; under-13 is always a safeguarding referral','Offers wider sexual health advice: STI protection, condoms, LARC options, follow-up','Knows when to escalate and seek senior/safeguarding lead advice, and documents clearly']},
+
+{id:'eth-jw', c:'ethics', t:'Refusal of a blood transfusion',
+ p:`Mr Okafor, 45, is a Jehovah's Witness who has lost a large amount of blood after a road traffic collision. He is conscious, has capacity, and refuses a blood transfusion even though he may die without one. His wife, who is not a Jehovah's Witness, is pleading with you to give it anyway.<br><br><b>What would you do? Would your answer change if the patient were his 8-year-old son?</b>`,
+ q:['How would you confirm he has capacity?','What alternatives to transfusion exist?','How would you support his wife?','What legal routes exist for the child?'],
+ s:['Respects autonomy: an adult with capacity can refuse treatment, even life-saving treatment, for any reason','Assesses capacity properly (Mental Capacity Act 2005) and checks the decision is free from coercion','Checks for an advance decision and explores his wishes privately, away from family pressure','Explores alternatives: cell salvage, iron, erythropoietin, minimising blood loss; involves the hospital liaison committee','Is sensitive to the wife\'s distress but explains she cannot consent or override on his behalf','For a child: best interests prevail – senior involvement, legal advice, court order if time allows; in an emergency treat to preserve life','Shows empathy and non-judgement toward religious beliefs; documents clearly and involves seniors']},
+
+{id:'eth-cheat', c:'ethics', t:'A friend plagiarising coursework',
+ p:`You are a second-year medical student. Your close friend tells you, slightly proudly, that they copied large parts of an essay from a paper online and used an AI tool to reword it so it wouldn't be detected. The essay counts towards your end-of-year grade.<br><br><b>What would you do?</b>`,
+ q:['Is this really a patient-safety issue?','What if your friend is going through a hard time at home?','Would you report it if they refused to resubmit?','How does professionalism as a student relate to being a doctor?'],
+ s:['Avoids jumping straight to reporting – gathers facts and speaks to the friend privately first','Explores why: stress, illness, family problems, workload – and signposts support (personal tutor, wellbeing services)','Explains why it matters: honesty and probity are core GMC values, and a pattern of dishonesty can later affect patients','Encourages the friend to withdraw or resubmit, or to self-declare to the course','Recognises a duty to escalate if they refuse, and that fitness-to-practise processes value insight and honesty','Balances loyalty to a friend against fairness to others and integrity of the profession','Reflects on own role: keeping boundaries, not being complicit']},
+
+{id:'eth-icu', c:'ethics', t:'One ICU bed, two patients',
+ p:`There is one intensive care bed left in the hospital. Two patients need it urgently:<br>• A 78-year-old retired nurse with pneumonia who was fit and independent until last week.<br>• A 32-year-old man who has taken a deliberate overdose; it is his third admission this year.<br><br><b>How should this decision be made?</b>`,
+ q:['Should age be a factor?','Should the overdose being self-inflicted matter?','Who should make this decision?','What happens to the patient who doesn\'t get the bed?'],
+ s:['Recognises this is a clinical decision made by the senior team, not by a student or on personal values','Bases the decision on clinical need, likelihood of benefit and reversibility – not age, social worth or blame','Explicitly rejects judging the overdose patient: mental illness is illness; avoids discrimination','Considers justice and fair allocation of scarce resources (e.g. NICE, triage frameworks)','Looks for alternatives: transfer to another ICU, high-dependency care, step-down of another patient','Considers the patients\' own wishes and any advance decisions or treatment escalation plans','Mentions communication with families and support for staff facing moral distress']},
+
+{id:'eth-alcohol', c:'ethics', t:'A colleague smelling of alcohol',
+ p:`You are a foundation doctor. On the morning ward round, you notice that your registrar smells strongly of alcohol, is slurring slightly, and is about to perform a procedure on a patient.<br><br><b>What would you do?</b>`,
+ q:['What if you\'re not completely sure?','What if the registrar is someone you admire and who has supported you?','Who would you escalate to?','What support should the registrar be offered?'],
+ s:['Prioritises immediate patient safety – the procedure should not go ahead with an impaired doctor','Approaches the registrar privately, calmly and non-confrontationally first','Escalates promptly to the consultant/clinical lead if concerns remain – GMC duty to act when patient safety is at risk','Avoids gossip or public accusations; sticks to facts and documents observations','Recognises the registrar may be unwell (addiction, stress, burnout) and deserves support, e.g. occupational health, Practitioner Health','Acknowledges how hard this is with a senior colleague and power dynamics, but patient safety overrides','Mentions raising concerns / Freedom to Speak Up routes if local escalation fails']},
+
+{id:'eth-dvla', c:'ethics', t:'Seizures and driving',
+ p:`You are a GP. Mr Harris, a 52-year-old delivery driver, had a seizure three weeks ago and has been diagnosed with epilepsy. He tells you he hasn't informed the DVLA and is still driving for work, because he will lose his job otherwise.<br><br><b>How would you handle this?</b>`,
+ q:['Whose responsibility is it to inform the DVLA?','When can you break confidentiality without consent?','How would you respond if he became angry?','What support could you offer about his job?'],
+ s:['Shows empathy for the real financial and personal consequences for him','Explains clearly that it is illegal and unsafe to drive, and that he has a legal duty to tell the DVLA','Knows the GMC position: it is the patient\'s responsibility, but if he continues to drive the doctor may disclose to the DVLA\'s medical adviser in the public interest','Would tell him beforehand if planning to disclose, and document all conversations','Offers support: second opinions, sick note, occupational health, welfare/benefits advice, epilepsy charities','Balances confidentiality against risk of serious harm to the public','Seeks advice from a senior colleague or defence union if unsure']},
+
+{id:'eth-assisted', c:'ethics', t:'Assisted dying',
+ p:`Assisted dying for terminally ill adults has been debated extensively in the UK Parliament in recent years.<br><br><b>What are the main ethical arguments for and against legalising assisted dying, and what is your view?</b>`,
+ q:['How could vulnerable people be protected?','How might it affect the doctor–patient relationship?','What role should palliative care play in the debate?','Should doctors be able to conscientiously object?'],
+ s:['Gives a balanced view before offering a personal opinion – and acknowledges the topic is sensitive','For: autonomy, relief of suffering, dignity, choice at end of life, evidence from other countries (e.g. Oregon, Australia)','Against: risk of coercion or feeling a burden, impact on disabled people, "slippery slope", trust in doctors, sanctity of life','Highlights palliative care quality and access as part of the debate','Discusses safeguards: capacity assessments, terminal diagnosis, independent doctors, cooling-off period, judicial or panel oversight','Recognises doctors\' right to conscientious objection and the need to refer on','Acknowledges this is ultimately a decision for society and Parliament, not individual doctors']},
+
+{id:'eth-social', c:'ethics', t:'Patient photos on social media',
+ p:`On a hospital placement, a fellow medical student posts an Instagram story from the ward. It shows them in scrubs with the caption "Crazy night in A&E!". In the background, a patient's face and part of a whiteboard with patient names are visible.<br><br><b>What are the issues and what would you do?</b>`,
+ q:['What if the account is private?','What does the GMC say about doctors on social media?','How quickly should you act?','Is it ever appropriate to post about clinical experiences?'],
+ s:['Identifies a serious breach of patient confidentiality and dignity','Acts quickly: ask the student to delete it immediately – harm grows with every view','Explains the issue to them calmly and supportively rather than shaming','Recognises the need to inform the clinical supervisor or placement lead, ideally encouraging them to self-report','Mentions GMC guidance on social media: confidentiality, professional boundaries, private accounts are not truly private','Considers the patient – the trust may need to inform them (duty of candour mindset)','Reflects on professionalism and maintaining public trust in the profession']},
+
+/* ===================== ROLE-PLAY ===================== */
+{id:'rp-cancelled', c:'roleplay', t:'A cancelled operation',
+ p:`You are a junior doctor on a surgical ward. Mrs Patel, 68, was due to have her hip replacement today. It has been cancelled for the second time because there are no beds in the high-dependency unit. She has been fasting since midnight.<br><br><b>Go in and explain the situation to her.</b>`,
+ a:`You are Mrs Patel, 68. You have been in severe hip pain for 14 months and can barely walk. You care for your husband, who has dementia, and your daughter took time off work to bring you in. This is the second cancellation. Start upset and frustrated ("This is ridiculous, I've been starving since last night!"). If the candidate is empathetic, apologises sincerely, explains clearly and offers concrete next steps, calm down gradually. If they are defensive, blame others, or use jargon, become more upset. Ask: "When will it actually happen?" and "Who can I complain to?"`,
+ q:['How did you think that went?','What would you do if she asked to make a formal complaint?','How would you make sure this is followed up?'],
+ s:['Introduces self, checks identity, sits down at eye level, checks what she already knows','Gives the news clearly and early – does not bury it','Apologises sincerely without blaming colleagues or "the system"','Acknowledges and validates her emotions; lets her speak; uses silence','Explores impact: caring for husband, pain, daughter\'s time off','Offers concrete actions: food and drink now, pain review, escalate to consultant, find out the new date','Explains how to raise a complaint (PALS) without being defensive','Summarises and checks understanding; closes with a clear follow-up']},
+
+{id:'rp-laptop', c:'roleplay', t:'Breaking a friend\'s laptop',
+ p:`You borrowed your housemate Alex's laptop last night to finish an assignment. You accidentally knocked a cup of tea over it and now it won't turn on. Alex has a dissertation deadline in two days.<br><br><b>Alex is about to walk in. Tell them what happened.</b>`,
+ a:`You are Alex. Your dissertation is due in two days and you're already stressed. You think your latest draft might only be saved on the laptop. When told, be shocked and then angry: "Are you serious? My whole dissertation is on there!" Calm down if the candidate takes responsibility, apologises without excuses, and helps problem-solve (cloud backups, IT services, extension request, paying for repair). Get more upset if they minimise it ("it's only a laptop") or make excuses.`,
+ q:['What do you think you did well?','Would you pay for the repair?','How would this relate to admitting mistakes as a doctor?'],
+ s:['Tells Alex honestly and early – no excuses or minimising','Takes full ownership and offers a genuine apology','Allows Alex to react; acknowledges their stress and anger','Moves to practical problem-solving: check cloud/email backups, university IT, data recovery','Offers concrete help: pay for repair, lend own laptop, help request an extension (mitigating circumstances)','Stays calm and non-defensive','Links insight to duty of candour – being open when things go wrong']},
+
+{id:'rp-dropout', c:'roleplay', t:'A friend wants to quit medicine',
+ p:`Your friend Jordan, a second-year medical student, messages you: "Can we talk? I think I'm going to drop out." You meet for coffee.<br><br><b>Have the conversation with Jordan.</b>`,
+ a:`You are Jordan. You failed an anatomy exam, you're working 20 hours a week at a café to afford rent, and you feel everyone else is cleverer than you. Your parents would be devastated if you left. Be quiet and a bit flat at first. Only open up about money worries and feeling like an impostor if the candidate asks open questions and listens. If they lecture you or immediately tell you not to quit, shut down ("Yeah, maybe..."). If asked directly, you have been sleeping badly but you are not having thoughts of harming yourself.`,
+ q:['Was it your job to change their mind?','What support services exist at universities?','What would you do if they mentioned self-harm?'],
+ s:['Creates a safe, non-judgemental space and uses open questions','Listens more than talks; reflects back feelings','Explores the reasons: academic, financial, wellbeing, belonging','Does not pressure Jordan to stay or leave – respects their autonomy','Gently checks on mood and safety','Signposts: personal tutor, student support, hardship funds, counselling, resits, interruption of studies','Agrees a next step and offers ongoing support']},
+
+{id:'rp-antibiotics', c:'roleplay', t:'"I just need antibiotics"',
+ p:`You are a GP. Mr Davies, 70, comes in with a 4-day history of a runny nose, sore throat and cough. There are no worrying signs on examination – you think it is a viral infection. He wants antibiotics because "they always sort me out".<br><br><b>Explain your management to him.</b>`,
+ a:`You are Mr Davies, 70. You have a holiday to Spain in 5 days and you're worried about being ill on the trip. Previous doctors gave you antibiotics for colds. Be insistent but polite: "I know my body, they always work." Accept the plan if the candidate explores your concerns (the holiday), explains why antibiotics won't help in plain language, and gives a clear safety-net plan. Become frustrated if they lecture you about "superbugs" without listening.`,
+ q:['What is antimicrobial resistance?','What is a delayed prescription?','What symptoms would make you worried?'],
+ s:['Explores ideas, concerns and expectations (ICE) – uncovers the holiday worry','Explains viruses vs bacteria in plain language, without jargon','Explains harms of unnecessary antibiotics: side effects, C. difficile, resistance – personal and population level','Offers symptomatic management: fluids, paracetamol, rest, pharmacist advice','Gives clear safety-netting: when to come back (breathlessness, high fever, symptoms > 3 weeks)','Mentions a delayed (back-up) prescription as a possible shared decision if appropriate','Reaches a shared plan and checks he is happy with it']},
+
+{id:'rp-angry-parent', c:'roleplay', t:'An angry parent in A&E',
+ p:`You are a junior doctor in the paediatric emergency department. A father, Mr Reid, storms up to the desk. His 4-year-old daughter has had a high temperature and has been waiting for 5 hours. He is shouting that "nobody cares" and threatening to take her home.<br><br><b>Speak to Mr Reid.</b>`,
+ a:`You are Mr Reid. Your daughter Mia has had a fever for two days, and she has seemed sleepier in the last hour. You have watched other people be seen first. Start loud and angry. Calm down if the candidate stays calm, acknowledges your frustration, takes you somewhere quieter, and asks about Mia. If asked, say she's been "floppy" and won't drink – this is new. If the candidate becomes defensive or quotes rules, get angrier.`,
+ q:['Why did it matter to ask about Mia\'s current condition?','When would you call security?','How would you explain triage?'],
+ s:['Stays calm; uses a non-threatening tone and body language; moves somewhere private if safe','Acknowledges frustration and apologises for the wait','Focuses on the child: asks how she is now and picks up red flags (floppy, not drinking)','Escalates immediately for re-triage/senior review when red flags emerge','Explains triage simply and honestly – without blaming colleagues','Gives a clear plan and timescale; ensures he feels heard','Knows when to get help if aggression escalates; ensures staff safety']},
+
+{id:'rp-groupproject', c:'roleplay', t:'A teammate not pulling their weight',
+ p:`You are leading a group presentation due next week. Sam, one of your four group members, has missed the last three meetings and hasn't done their section. The rest of the group are annoyed and want to tell the module lead.<br><br><b>Sam has agreed to meet you. Have the conversation.</b>`,
+ a:`You are Sam. Your mum was diagnosed with cancer last month, and you've been travelling home every weekend. You're embarrassed and haven't told anyone. Be defensive at first ("I've just been busy, okay?"). Only reveal your situation if the candidate is non-accusatory and asks how you are. If they are confrontational, say "Fine, just tell the module lead then."`,
+ q:['How would you feed back to the rest of the group?','What would you do if Sam still didn\'t deliver?','What does this teach you about teamwork in healthcare?'],
+ s:['Opens in a non-accusatory way – focuses on concern for Sam rather than blame','Uses open questions and listens; uncovers the underlying problem','Responds with empathy and maintains confidentiality about the family situation','Problem-solves together: redistribute tasks, a smaller section, deadline adjustments','Encourages Sam to speak to the module lead/personal tutor about mitigating circumstances','Agrees a clear, realistic plan and check-in','Balances fairness to the group with support for Sam']},
+
+{id:'rp-diabetes', c:'roleplay', t:'A patient not taking their medication',
+ p:`You are a GP. Mrs Ahmed, 55, has type 2 diabetes. Her blood sugar control has worsened, and her repeat prescription records suggest she hasn't collected her metformin for three months.<br><br><b>Discuss this with her.</b>`,
+ a:`You are Mrs Ahmed, 55. Metformin gave you diarrhoea, which was embarrassing at work, so you stopped it. You also find it hard to fit everything around Ramadan and long shifts. Feel slightly guilty and expect to be told off. Open up if the candidate is non-judgemental and curious. Shut down if they lecture you about complications straight away.`,
+ q:['What is shared decision-making?','How might culture or religion affect medication use?','What other members of the team could help?'],
+ s:['Non-judgemental opening; asks how she is getting on with her medication','Explores reasons for stopping (side effects, work, lifestyle, beliefs)','Acknowledges that side effects are real and that it is common to struggle','Explains the importance of glucose control in clear, simple terms – without scare tactics','Offers options: modified-release metformin, alternative drugs, timing changes, Ramadan-specific advice','Involves her in the decision; agrees a realistic plan','Signposts: diabetes nurse, dietitian, structured education; arranges follow-up']},
+
+/* ===================== MOTIVATION ===================== */
+{id:'mot-why', c:'motivation', t:'Why medicine?',
+ p:`<b>Why do you want to study medicine?</b><br><br>Follow-up: Why not nursing, physiotherapy, or becoming a physician associate/assistant?`,
+ q:['What can doctors do that other professionals can\'t?','What would you do if you didn\'t get in?','What\'s the least appealing thing about medicine?'],
+ s:['Gives specific, personal reasons – not clichés like "I want to help people" alone','Backs up motivation with reflective examples from work experience, volunteering or reading','Shows a realistic understanding of the role: long hours, uncertainty, emotional load, lifelong learning','Shows understanding of other professions and respect for them','Explains what is distinctive about the doctor\'s role: diagnostic responsibility, leading complex decisions, breadth of training','Links personal qualities to the demands of the job','Comes across as genuine and enthusiastic, not rehearsed']},
+
+{id:'mot-workexp', c:'motivation', t:'Learning from work experience',
+ p:`<b>Tell us about your work experience or volunteering. What is the most important thing you learned about being a doctor?</b>`,
+ q:['Describe a patient who stayed with you.','What did you learn about the wider team?','How did it change your view of medicine?'],
+ s:['Focuses on reflection and insight rather than listing what they saw','Uses a specific example with a clear "what I learned" message','Shows understanding of the realities of medicine, both good and bad','Discusses teamwork and the roles of other professionals','Highlights communication and empathy observed in practice','Links the learning to how they will act as a future doctor','Maintains patient confidentiality – no identifying details']},
+
+{id:'mot-challenge', c:'motivation', t:'The hardest part of being a doctor',
+ p:`<b>What do you think will be the most challenging aspect of being a doctor, and how will you cope with it?</b>`,
+ q:['How do doctors look after their own wellbeing?','What support exists for doctors in difficulty?','Have you experienced something similar?'],
+ s:['Picks a realistic challenge: breaking bad news, uncertainty, workload, mistakes, burnout, work–life balance','Explains why it is challenging with insight, ideally drawn from work experience','Gives practical coping strategies: reflection, debriefs, supervision, peer support, hobbies','Shows awareness of support structures: clinical supervisors, Schwartz rounds, Practitioner Health','Links to evidence of resilience in their own life','Balanced and honest – not dismissive of the difficulty']},
+
+{id:'mot-future', c:'motivation', t:'Where do you see yourself?',
+ p:`<b>Where do you see yourself in 15 years' time? Is there a specialty that interests you, and why?</b>`,
+ q:['What if you discovered you didn\'t like that specialty?','What do you know about the training pathway in the UK?','Would you consider research, teaching or leadership?'],
+ s:['Shows interest while being open-minded – medicine is broad and interests change','Knows the outline of UK training: medical school → Foundation Programme → specialty or GP training','Gives a reason for any specialty interest based on real experience','Mentions broader roles: teaching, research, leadership, quality improvement','Links ambitions to patient care rather than prestige','Comes across as reflective, realistic and enthusiastic']},
+
+{id:'mot-rolemodel', c:'motivation', t:'A doctor you admire',
+ p:`<b>Describe a doctor or healthcare professional you admire. What qualities made them stand out?</b>`,
+ q:['Have you seen poor practice too? What did you learn?','Which of their qualities do you already have?','Which would you most like to develop?'],
+ s:['Chooses a specific, real example (from work experience or life), not a vague ideal','Describes observable behaviours, not just adjectives','Links qualities to Good Medical Practice values: communication, compassion, teamwork, integrity','Reflects on how it shaped their own understanding of medicine','Shows self-awareness about which qualities they are developing']},
+
+{id:'mot-uni', c:'motivation', t:'Teaching styles',
+ p:`Medical schools teach in different ways – for example problem-based learning (PBL), traditional lecture-based courses, or integrated courses, with varying amounts of early patient contact and dissection.<br><br><b>Which style suits you, and why?</b>`,
+ q:['What are the downsides of PBL?','How do you learn best?','Why does early clinical contact matter?'],
+ s:['Shows understanding of what each style involves','Gives balanced pros and cons of PBL vs lecture-based learning','Links preference to evidence of how they learn (self-directed study, group work)','Discusses the value of early clinical exposure and communication skills teaching','Avoids criticising other approaches; shows adaptability','Shows they have researched the school\'s course']},
+
+/* ===================== TEAMWORK ===================== */
+{id:'tw-mdt', c:'teamwork', t:'The multidisciplinary team',
+ p:`An 82-year-old woman is admitted after a fall at home. She lives alone and has mild memory problems.<br><br><b>Which members of the multidisciplinary team would be involved in her care, and what would each contribute?</b>`,
+ q:['Who should lead the MDT?','What happens if team members disagree?','How do you make sure the patient\'s voice is heard?'],
+ s:['Names a broad range: doctors, nurses, physiotherapists, occupational therapists, pharmacists, social workers, dietitians, GP, community teams','Explains what each role contributes (e.g. OT home assessment, pharmacist medication review for falls risk)','Keeps the patient and her wishes at the centre, and involves family/carers with her consent','Mentions communication and handover; discharge planning','Recognises that the "leader" depends on the situation; values every member','Mentions cognitive assessment and capacity where relevant']},
+
+{id:'tw-conflict', c:'teamwork', t:'Conflict in a team',
+ p:`<b>Tell us about a time you worked in a team where there was conflict or disagreement. How was it resolved, and what was your role?</b>`,
+ q:['What would you do differently?','How do you handle someone who dominates a group?','How is conflict handled in hospital teams?'],
+ s:['Uses a structured example (e.g. STARR: Situation, Task, Action, Result, Reflection)','Describes own actions specifically – "I" not just "we"','Shows listening to different views and focusing on the shared goal','Resolves conflict constructively and respectfully','Reflects honestly, including what they would change','Links to teamwork in healthcare and patient outcomes']},
+
+{id:'tw-describe', c:'teamwork', t:'Instruction-giving: describe the picture',
+ p:`Your partner must draw the image below <b>without seeing it</b>. Describe it so they can reproduce it as accurately as possible. They may not ask questions for the first 3 minutes.<br><br>
+ <div class="figure"><svg viewBox="0 0 300 220" width="300" height="220" aria-label="Figure: a large square with a circle inside touching its sides, a triangle on top of the square, a diagonal line from the bottom-left to the top-right corner of the square, and a small filled star in the bottom right corner">
+ <rect x="80" y="80" width="120" height="120" fill="none" stroke="#1a3550" stroke-width="3"/>
+ <circle cx="140" cy="140" r="60" fill="none" stroke="#1a3550" stroke-width="3"/>
+ <polygon points="80,80 200,80 140,20" fill="none" stroke="#1a3550" stroke-width="3"/>
+ <line x1="80" y1="200" x2="200" y2="80" stroke="#1a3550" stroke-width="3"/>
+ <polygon points="250,170 255,184 270,184 258,193 263,207 250,198 237,207 242,193 230,184 245,184" fill="#1a3550"/>
+ </svg></div>`,
+ a:`You are the drawer. Do not look at the screen. Draw only from the candidate's description, on paper. Stay silent for the first 3 minutes, then you may ask clarifying questions. At the end, compare your drawing with the image together.`,
+ q:['How did you decide where to start?','What would you do differently with more time?','How does this relate to handover in hospitals?'],
+ s:['Gives an overview first ("There are five shapes: …") before details','Uses a clear reference frame and consistent units (e.g. centre of page, size relative to the paper)','Describes one element at a time, in a logical order','Checks understanding and adapts once questions are allowed','Stays calm and patient; avoids blaming the listener','Reflects on communication lessons: closed-loop communication, SBAR, handover']},
+
+{id:'tw-priority', c:'teamwork', t:'Prioritising as a junior doctor',
+ p:`You are a foundation doctor on a medical ward at 5pm. You have the following tasks. Put them in order and explain your reasoning:<br>
+ <ol class="tasklist"><li>A nurse reports a patient with chest pain, sweating and a blood pressure of 85/50.</li><li>Write a discharge letter for a patient whose family is waiting to take them home.</li><li>A relative wants an update on their father's condition.</li><li>Prescribe the evening warfarin dose for a patient (due at 6pm).</li><li>A patient's potassium has come back at 6.8 mmol/L.</li><li>Your consultant asks you to finish an audit spreadsheet by tomorrow.</li></ol>`,
+ q:['Which tasks could you delegate, and to whom?','What would you do if you felt overwhelmed?','How would you communicate delays?'],
+ s:['Prioritises immediate threats to life: the unstable chest pain patient first (ABCDE assessment, call for senior help), then the high potassium','Escalates appropriately and asks for help early','Recognises time-sensitive tasks: warfarin dose before 6pm; discharge letter frees a bed','Delegates/communicates sensibly: ask a nurse to tell the relative when they will be updated','Puts the non-urgent audit last','Communicates with the team and patients about delays; prevents tasks being forgotten','Shows calm, structured thinking (urgent vs important)']},
+
+{id:'tw-leader', c:'teamwork', t:'Leader or follower?',
+ p:`<b>Are you a leader or a follower? Give an example of when you have been each, and explain which qualities make a good leader in healthcare.</b>`,
+ q:['Can a junior doctor be a leader?','What makes a bad leader?','Who leads in a cardiac arrest?'],
+ s:['Recognises that both roles matter and good team members switch between them','Gives a specific example of leading and of following well','Lists good leadership qualities: communication, delegation, decisiveness, humility, listening, supporting others','Describes followership: speaking up, reliability, accepting direction, raising concerns','Links to healthcare: leadership at every level, crisis resource management, flattened hierarchy','Shows reflection on own strengths and areas to develop']},
+
+/* ===================== NHS HOT TOPICS ===================== */
+{id:'nhs-strikes', c:'nhs', t:'Resident doctor strikes',
+ p:`Resident (formerly "junior") doctors in England have taken repeated strike action in recent years over pay restoration and working conditions.<br><br><b>Is it ever ethical for doctors to strike?</b>`,
+ q:['How are patients protected during strikes?','What could the government do to prevent strikes?','How would you decide whether to strike?'],
+ s:['Gives a balanced discussion before a personal view','For: real-terms pay erosion, retention and workforce crisis, long-term patient safety, legal right to strike','Against: harm from cancelled appointments and operations, loss of public trust, pressure on colleagues','Explains that emergency care is maintained and consultants provide cover; GMC says doctors may take industrial action but must keep patients safe','Mentions the impact on waiting lists and the wider workforce, and doctors leaving to work abroad','Respects that it is an individual decision and avoids political bias']},
+
+{id:'nhs-waiting', c:'nhs', t:'NHS waiting lists',
+ p:`The NHS waiting list for planned hospital treatment in England has stood at well over 7 million cases in recent years, against a target that 92% of patients should start treatment within 18 weeks of referral.<br><br><b>Why are waiting lists so long, and what could be done?</b>`,
+ q:['What role should the private sector play?','How do long waits harm patients?','What is the role of primary and community care?'],
+ s:['Identifies multiple causes: COVID-19 backlog, ageing population and multimorbidity, workforce shortages, bed capacity, social care delays, industrial action','Explains the harms of waiting: deterioration, pain, mental health, lost work','Offers solutions: surgical hubs, workforce planning, community diagnostic centres, advice and guidance, better social care to free beds','Discusses the independent sector – both capacity benefits and concerns','Mentions prioritising by clinical need and health inequalities','Shows awareness of recent policy (e.g. the 2025 10 Year Health Plan\'s shift from hospital to community)']},
+
+{id:'nhs-ai', c:'nhs', t:'Artificial intelligence in healthcare',
+ p:`AI tools are being used in the NHS to read scans, transcribe consultations and predict which patients may deteriorate.<br><br><b>What are the benefits and risks of AI in healthcare? Will AI replace doctors?</b>`,
+ q:['Who is responsible if AI makes an error?','How could AI worsen health inequalities?','How should patients consent to AI use?'],
+ s:['Gives concrete benefits: faster image reporting, reducing admin burden (ambient voice tools), triage, early warning, drug discovery','Discusses risks: bias in training data, errors, accountability, data privacy, over-reliance, lack of transparency','Mentions regulation and safety: MHRA, clinical validation, information governance','Argues AI is more likely to augment than replace doctors – human judgement, empathy and communication remain central','Considers impact on health inequalities and digital exclusion','Shows a balanced, curious and informed perspective']},
+
+{id:'nhs-pa', c:'nhs', t:'Physician associates',
+ p:`The role of physician associates (PAs) in the NHS has been controversial. A 2025 independent review (the Leng review) recommended renaming them "physician assistants" and limiting their scope.<br><br><b>What are the arguments for and against expanding PA roles?</b>`,
+ q:['How do you ensure patients understand who is treating them?','How should PAs be supervised?','How does this affect doctors in training?'],
+ s:['Explains what PAs are: graduates with a two-year postgraduate qualification, working under medical supervision','For: extra workforce capacity, continuity on wards, career pathway, cost','Against: patient confusion and safety concerns, scope creep, supervision burden, impact on doctors\' training opportunities','Mentions GMC regulation of PAs (since December 2024) and the 2025 review','Emphasises clarity for patients, clear scope of practice and appropriate supervision','Gives a respectful, balanced view – avoids disparaging any professional group']},
+
+{id:'nhs-obesity', c:'nhs', t:'Obesity and weight-loss injections',
+ p:`Weight-loss medicines such as semaglutide (Wegovy) and tirzepatide (Mounjaro) are now available on the NHS for some patients.<br><br><b>Should the NHS fund weight-loss injections widely? How else should obesity be tackled?</b>`,
+ q:['Is obesity a personal responsibility?','What is the soft drinks industry levy?','How would you raise weight sensitively with a patient?'],
+ s:['Recognises obesity as a complex, multifactorial condition: genetics, environment, deprivation, mental health','Benefits of GLP-1 drugs: significant weight loss, diabetes and cardiovascular benefits','Concerns: cost and opportunity cost, supply, side effects, weight regain on stopping, unregulated online prescribing','Population-level measures: sugar tax, restricting junk food advertising, school meals, urban planning','Mentions health inequalities and stigma; avoids blame','Balances individual and societal responsibility']},
+
+{id:'nhs-10yp', c:'nhs', t:'The 10 Year Health Plan',
+ p:`The government's 10 Year Health Plan for England (2025) describes three "shifts": from hospital to community, from analogue to digital, and from sickness to prevention. It was announced alongside plans to abolish NHS England and merge it into the Department of Health and Social Care.<br><br><b>Choose one of the shifts. What would it mean for patients and doctors?</b>`,
+ q:['What are the risks of moving care into the community?','Who might be left behind by digital care?','Why is prevention hard to fund?'],
+ s:['Shows awareness of the plan and its three shifts','Explains the chosen shift with concrete examples (neighbourhood health centres, NHS App, prevention programmes)','Considers benefits for patients: convenience, earlier care, continuity','Considers challenges: workforce, funding, digital exclusion, implementation','Discusses what it means for doctors\' roles and training','Gives a balanced, thoughtful view rather than just listing facts']},
+
+{id:'nhs-amr', c:'nhs', t:'Antimicrobial resistance',
+ p:`Antimicrobial resistance (AMR) is described as a "silent pandemic".<br><br><b>What is AMR, why does it matter, and what can doctors do about it?</b>`,
+ q:['What is antimicrobial stewardship?','Why aren\'t pharmaceutical companies developing new antibiotics?','What role does farming play?'],
+ s:['Defines AMR clearly: microbes evolving to survive drugs designed to kill them','Explains causes: overprescribing, incomplete courses, agricultural use, poor infection control, global travel','Explains consequences: untreatable infections, riskier surgery and chemotherapy, rising deaths','Doctors\' actions: stewardship, delayed prescriptions, narrow-spectrum choice, guidelines, patient education','Wider solutions: research incentives, surveillance, One Health approach, vaccination, hand hygiene','Shows awareness of UK policy (national action plan)']},
+
+{id:'nhs-vaping', c:'nhs', t:'Vaping in young people',
+ p:`Youth vaping has risen sharply in the UK. The government banned single-use disposable vapes in 2025 and has legislated to stop people born on or after 1 January 2009 from ever legally buying tobacco.<br><br><b>Are these good policies?</b>`,
+ q:['Should vapes be available on prescription to help smokers quit?','Does a generational smoking ban restrict freedom?','How would you talk to a teenager who vapes?'],
+ s:['Recognises vaping as an effective smoking-cessation tool for adults but not risk-free, with unknown long-term effects','Concern about nicotine addiction in young people, marketing (flavours, packaging) and environmental waste from disposables','Weighs public health benefit against personal liberty (harm principle)','Discusses enforcement, the black market and unintended consequences','Considers health inequalities: smoking is concentrated in deprived groups','Gives a reasoned personal view']},
+
+/* ===================== DATA INTERPRETATION ===================== */
+{id:'data-trial', c:'data', t:'A new drug trial',
+ p:`A trial randomised 4,000 people at high cardiovascular risk to a new drug or a placebo for 5 years.<br>
+ <table class="dt"><tr><th></th><th>Drug (n=2,000)</th><th>Placebo (n=2,000)</th></tr>
+ <tr><td>Strokes</td><td>20</td><td>40</td></tr><tr><td>Serious bleeds</td><td>60</td><td>20</td></tr></table>
+ A newspaper reports: <i>"Wonder drug halves stroke risk!"</i><br><br><b>Interpret these results. Would you recommend the drug?</b>`,
+ q:['What is the number needed to treat?','What is the number needed to harm?','What other information would you want?'],
+ s:['Calculates stroke risk: 1% (drug) vs 2% (placebo) – relative risk reduction 50%, absolute risk reduction 1%','Number needed to treat = 100 people for 5 years to prevent one stroke','Bleeds: 3% vs 1% – absolute risk increase 2%, number needed to harm = 50','Notes the headline uses relative risk, which sounds more impressive than the absolute benefit','Weighs benefit vs harm: more bleeds caused than strokes prevented; severity matters','Asks about the trial: funding, blinding, follow-up, population, other outcomes (deaths, quality of life)','Concludes with shared decision-making based on individual risk and values']},
+
+{id:'data-screening', c:'data', t:'A screening test',
+ p:`A new blood test screens for a cancer that affects 1% of the population. The test has a <b>sensitivity of 90%</b> and a <b>specificity of 95%</b>. 10,000 people are screened.<br><br><b>If a person tests positive, what is the chance they actually have the cancer? Should we introduce this screening programme?</b>`,
+ q:['What are the Wilson–Jungner criteria?','What are the harms of a false positive?','How would you explain a positive result to a patient?'],
+ s:['Builds a 2×2 table: 100 have cancer → 90 true positives, 10 false negatives; 9,900 don\'t → 9,405 true negatives, 495 false positives','Positive predictive value = 90 / 585 ≈ 15% – most positives are false','Negative predictive value ≈ 99.9%','Explains that low prevalence drives low PPV','Discusses harms: anxiety, unnecessary invasive tests, overdiagnosis, cost; and false reassurance from false negatives','References screening criteria (Wilson–Jungner): treatable, acceptable test, early detection improves outcomes, cost-effective','Concludes with a nuanced view – perhaps target higher-risk groups']},
+
+{id:'data-ae', c:'data', t:'A&E four-hour performance',
+ p:`This table shows illustrative data for "Hospital X" A&E department.<br>
+ <table class="dt"><tr><th>Year</th><th>Attendances</th><th>% seen within 4 hours</th></tr>
+ <tr><td>2019</td><td>120,000</td><td>86%</td></tr><tr><td>2020</td><td>95,000</td><td>83%</td></tr><tr><td>2021</td><td>110,000</td><td>78%</td></tr><tr><td>2022</td><td>125,000</td><td>72%</td></tr><tr><td>2023</td><td>128,000</td><td>71%</td></tr><tr><td>2024</td><td>131,000</td><td>73%</td></tr></table>
+ The national standard is 95%.<br><br><b>Describe the trends and suggest explanations. What could the hospital do?</b>`,
+ q:['Why might attendances have dropped in 2020 but performance still fell?','Is the 4-hour target a good measure of quality?','What happens to patients who wait a long time?'],
+ s:['Describes trends accurately: attendances dipped in 2020 then rose ~9% above 2019; performance fell from 86% to ~71%, slight recovery in 2024','Notes the target has never been met in this period','Explanations: COVID-19, staff shortages, bed occupancy and "exit block", delayed discharges due to social care, rising acuity','Notes the "front door" problem is often a whole-hospital flow problem','Solutions: same-day emergency care, urgent treatment centres, discharge planning, virtual wards, social care investment','Critiques the metric: may not capture quality; consider harms from long waits and corridor care','Asks for more data: patient outcomes, 12-hour waits, staffing']},
+
+{id:'data-coffee', c:'data', t:'Coffee shops and heart disease',
+ p:`A study across 50 UK towns found that the more coffee shops a town has, the lower its rate of heart disease deaths.<br>
+ <table class="dt"><tr><th>Coffee shops per 10,000 people</th><th>Heart disease deaths per 100,000</th></tr>
+ <tr><td>0–2</td><td>110</td></tr><tr><td>3–5</td><td>95</td></tr><tr><td>6–8</td><td>80</td></tr><tr><td>9+</td><td>70</td></tr></table>
+ A councillor proposes subsidising coffee shops to improve the town's health.<br><br><b>What do you make of this?</b>`,
+ q:['What is a confounding factor?','What type of study could test whether coffee is protective?','Is this an "ecological fallacy"?'],
+ s:['Recognises correlation does not imply causation','Identifies confounders: affluence/deprivation, age profile, urban vs rural, smoking rates, access to healthcare','Notes ecological data – town-level trends may not apply to individuals','Considers reverse causation and chance','Suggests better study designs: cohort studies with adjustment, RCTs where feasible','Concludes the policy is not justified on this evidence; suggests tackling the social determinants of health instead']},
+
+{id:'data-surgeons', c:'data', t:'Surgeon mortality league table',
+ p:`A local newspaper publishes mortality rates for three surgeons performing the same operation over one year.<br>
+ <table class="dt"><tr><th>Surgeon</th><th>Operations</th><th>Deaths</th><th>Mortality</th></tr>
+ <tr><td>A</td><td>20</td><td>2</td><td>10%</td></tr><tr><td>B</td><td>300</td><td>15</td><td>5%</td></tr><tr><td>C</td><td>4</td><td>0</td><td>0%</td></tr></table>
+ The headline is: <i>"Surgeon C is the safest – avoid Surgeon A!"</i><br><br><b>Is the headline fair?</b>`,
+ q:['What is case-mix adjustment?','What are confidence intervals?','What are the risks of publishing surgeon-level data?'],
+ s:['Recognises small sample sizes: 4 and 20 operations make the percentages very unreliable – wide confidence intervals','Surgeon B has much more experience; 5% from 300 cases is far more precise','Raises case mix: a surgeon taking riskier, sicker patients may have higher mortality','Considers other factors: emergency vs elective, team and hospital factors, the time period','Discusses unintended consequences: surgeons avoiding high-risk patients (risk aversion)','Acknowledges benefits of transparency and accountability when data are adjusted and presented well','Concludes the headline is misleading']},
+
+{id:'data-meat', c:'data', t:'Processed meat and cancer',
+ p:`A headline reads: <i>"Eating a bacon sandwich every day raises your risk of bowel cancer by 18%."</i><br><br>Assume the lifetime risk of bowel cancer for someone who rarely eats processed meat is about 6 in 100.<br><br><b>Explain what this headline means to a worried member of the public.</b>`,
+ q:['What is the difference between relative and absolute risk?','How would you communicate risk visually?','Should processed meat be taxed like sugar?'],
+ s:['Converts the relative risk: an 18% increase on 6 in 100 ≈ 7 in 100 – an absolute increase of about 1 in 100','Explains relative vs absolute risk in plain language','Uses helpful framing: natural frequencies, "out of 100 people like you", icon arrays','Avoids dismissing the risk: it is real, and populations matter','Puts it in context with other risk factors (smoking, alcohol, inactivity, obesity, fibre intake)','Encourages informed choice and moderation rather than fear','Comments on the quality of evidence (observational studies, confounding)']},
+
+/* ===================== PERSONAL QUALITIES ===================== */
+{id:'pq-failure', c:'personal', t:'A time you failed',
+ p:`<b>Tell us about a time you failed at something. How did you respond, and what did you learn?</b>`,
+ q:['How do you handle criticism?','How would you cope with failing a medical school exam?','How do doctors learn from failure?'],
+ s:['Chooses a genuine, meaningful failure – not a disguised success or a trivial example','Owns the failure without excessive blame of others','Describes emotional response honestly and how they coped','Explains concrete actions taken to improve','Reflects on lasting learning and how it changed their behaviour','Links to medicine: reflective practice, learning from errors, resilience']},
+
+{id:'pq-stress', c:'personal', t:'Coping with pressure',
+ p:`<b>Medicine is a stressful career. Describe a time you were under significant pressure. How did you cope, and how do you look after your wellbeing?</b>`,
+ q:['How would you know if you were burning out?','What would you do if a colleague seemed burnt out?','Is some stress useful?'],
+ s:['Gives a specific, honest example of pressure','Explains practical strategies: prioritisation, planning, breaking tasks down, asking for help','Describes healthy coping outside work: exercise, hobbies, friends, sleep','Shows insight into warning signs of burnout','Knows support exists and that seeking help is a strength','Reflects on how this prepares them for medical training']},
+
+{id:'pq-empathy', c:'personal', t:'Showing empathy',
+ p:`<b>What is the difference between empathy and sympathy? Give an example of when you showed empathy.</b>`,
+ q:['Can empathy be taught?','Is there such a thing as too much empathy?','How do doctors show empathy when they\'re very busy?'],
+ s:['Defines clearly: empathy = understanding and sharing someone\'s feelings from their perspective; sympathy = feeling sorry for them','Gives a specific, personal example with concrete actions','Shows active listening, body language and validating feelings','Reflects on the impact on the other person','Discusses compassion fatigue and maintaining professional boundaries','Links empathy to patient outcomes and trust']},
+
+{id:'pq-mistake', c:'personal', t:'Making a mistake',
+ p:`<b>Tell us about a time you made a mistake that affected someone else. What did you do?</b>`,
+ q:['What is the duty of candour?','Why do some people hide mistakes?','What is a "no-blame" culture?'],
+ s:['Gives an honest example where they were at fault','Took responsibility and was open about it promptly','Apologised and acted to put things right','Reflected on why it happened and changed their behaviour','Links to the professional duty of candour and learning culture in the NHS','Shows maturity and insight, not defensiveness']},
+
+{id:'pq-weakness', c:'personal', t:'Strengths and weaknesses',
+ p:`<b>What is your greatest weakness, and what are you doing to improve it? What would your friends say is your greatest strength?</b>`,
+ q:['How might your weakness affect you as a doctor?','How do you get feedback?','Give an example of your strength in action.'],
+ s:['Names a genuine weakness – avoids clichés like "I\'m a perfectionist" without substance','Shows insight into the impact of the weakness','Describes specific steps being taken to improve, with evidence of progress','Gives a strength backed by a concrete example','Links both to qualities relevant to medicine','Comes across as honest and self-aware']},
+
+{id:'pq-integrity', c:'personal', t:'Honesty under pressure',
+ p:`You are working a part-time job at a supermarket. Your manager, who has been very supportive of you, asks you to change the "use by" dates on some chicken so it can be sold for two more days. They say "everyone does it".<br><br><b>What would you do?</b>`,
+ q:['What if you might lose your job?','Who else could you speak to?','How does this relate to a future career in medicine?'],
+ s:['Identifies the ethical issue clearly: public safety and honesty','Refuses politely but firmly; explains the risk of harm','Considers relationships and power dynamics but does not let them override integrity','Suggests alternatives: reduce price before the date, dispose of it safely','Knows escalation routes: area manager, whistleblowing policy, environmental health','Links to probity and raising concerns as a doctor']}
+];
+
+
+const CATS = {
+  ethics:{name:'Ethics', color:'#1f64b0'},
+  roleplay:{name:'Role-play', color:'#0f8a83'},
+  motivation:{name:'Motivation', color:'#6a4ce2'},
+  teamwork:{name:'Teamwork', color:'#c96a1b'},
+  nhs:{name:'NHS hot topics', color:'#24865a'},
+  data:{name:'Data interpretation', color:'#b23a6f'},
+  personal:{name:'Personal qualities', color:'#5b6f86'}
+};
+const CRITERIA = [
+  {k:'structure', n:'Structure', d:'Clear, logical, signposted', color:'var(--series-1)'},
+  {k:'empathy', n:'Empathy', d:'Patient-centred, compassionate', color:'var(--series-2)'},
+  {k:'reasoning', n:'Reasoning', d:'Balanced, ethical, insightful', color:'var(--series-3)'},
+  {k:'communication', n:'Communication', d:'Fluent, concise, engaging', color:'var(--series-4)'}
+];
+const STORE_KEY = 'mmiCircuit.v1';
+
+/* ---------- storage ---------- */
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem(STORE_KEY)); if(d && d.sessions) return d; }catch(e){}
+  return {sessions:[], settings:null};
+}
+let DB = load();
+DB.plans = DB.plans || [];
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(DB)); }catch(e){ toast('Could not save – storage full or blocked'); } }
+
+const defaultSettings = () => {
+  const counts = {}; Object.keys(CATS).forEach(k=>counts[k]=1); counts.ethics=2;
+  return {counts, enabled:Object.fromEntries(Object.keys(CATS).map(k=>[k,true])), readSec:60, answerMin:7,
+    record:true, partner:false, nameA:'', nameB:'', alternate:true, soloName:'', preferNew:true, transcript:true, leeds:false, leedsPrev:null, plan:false};
+};
+let S = Object.assign(defaultSettings(), DB.settings||{});
+function saveSettings(){ DB.settings = S; save(); }
+
+let offlineReady = false; // set once every file is cached
+/* ---------- utils ---------- */
+const $ = (s,el=document)=>el.querySelector(s);
+const $$ = (s,el=document)=>[...el.querySelectorAll(s)];
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = s => { s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+const avg = a => a.length? a.reduce((x,y)=>x+y,0)/a.length : null;
+const f1 = v => v==null?'–':v.toFixed(1);
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const byId = id => STATIONS.find(s=>s.id===id);
+const catChip = c => `<span class="chip"><span class="dot" style="background:${CATS[c].color}"></span>${CATS[c].name}</span>`;
+const fmtDate = ts => new Date(ts).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const fmtDT = ts => new Date(ts).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2400); }
+const resultOverall = r => r.scores ? avg(CRITERIA.map(c=>r.scores[c.k])) : null;
+
+/* ---------- audio cues ---------- */
+let AC = null;
+function audioCtx(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); return AC; }
+function tone(freq, start, dur, vol=.25, type='sine'){
+  const ac = audioCtx(); if(!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type=type; o.frequency.value=freq; o.connect(g); g.connect(ac.destination);
+  const t = ac.currentTime+start;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.start(t); o.stop(t+dur+.05);
+}
+const cue = {
+  readEnd(){ tone(660,0,.35); tone(880,.22,.5); },
+  oneMin(){ tone(740,0,.4,.18); },
+  end(){ [0,.45,.9].forEach((d,i)=>{ tone(880,d,1.1,.3); tone(1320,d,.9,.08,'triangle'); }); }
+};
+
+/* ---------- mic + recording ---------- */
+const Mic = {
+  stream:null, rec:null, chunks:[], mime:'', analyser:null, raf:0,
+  async ensure(){
+    if(this.stream) return true;
+    if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { toast('Recording not supported in this browser'); return false; }
+    try{
+      this.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      this.mime = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(m=>MediaRecorder.isTypeSupported?.(m))||'';
+      const ac = audioCtx(); if(ac){ const src = ac.createMediaStreamSource(this.stream); this.analyser = ac.createAnalyser(); this.analyser.fftSize=512; src.connect(this.analyser); }
+      return true;
+    }catch(e){ toast('Microphone blocked – continuing without recording'); return false; }
+  },
+  start(){
+    if(!this.stream) return false;
+    this.chunks=[];
+    try{ this.rec = new MediaRecorder(this.stream, this.mime?{mimeType:this.mime}:undefined); }catch(e){ this.rec = new MediaRecorder(this.stream); }
+    this.rec.ondataavailable = e => { if(e.data.size) this.chunks.push(e.data); };
+    this.rec.start(1000);
+    this.meter();
+    return true;
+  },
+  pause(){ if(this.rec?.state==='recording') this.rec.pause(); },
+  resume(){ if(this.rec?.state==='paused') this.rec.resume(); },
+  stop(){
+    cancelAnimationFrame(this.raf);
+    return new Promise(res=>{
+      if(!this.rec || this.rec.state==='inactive') return res(null);
+      this.rec.onstop = () => { const type = this.rec.mimeType || this.mime || 'audio/webm'; const blob = new Blob(this.chunks,{type}); this.rec=null; res(blob.size?blob:null); };
+      this.rec.stop();
+    });
+  },
+  meter(){
+    const bar = $('#meterBar'); if(!this.analyser || !bar) return;
+    const buf = new Uint8Array(this.analyser.fftSize);
+    const loop = () => { this.analyser.getByteTimeDomainData(buf); let m=0; for(const v of buf) m=Math.max(m,Math.abs(v-128)); const b=$('#meterBar'); if(b) b.style.width=Math.min(100,m/64*100)+'%'; this.raf=requestAnimationFrame(loop); };
+    loop();
+  },
+  release(){ this.stream?.getTracks().forEach(t=>t.stop()); this.stream=null; this.analyser=null; }
+};
+
+/* ---------- live transcript (browser Web Speech API) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const TX_UNSUPPORTED = 'Live transcript isn’t available here, so you’ll get a text box to type or dictate your answer.';
+const Scribe = {
+  job:null,
+  start(){
+    if(SR && !S.transcript) return null;
+    if(!SR || navigator.onLine===false){ this.job=null; return {text:'',cur:'',interim:'',active:false,final:true,typed:true,why:SR?'You’re offline, so live transcript is off.':''}; }
+    const job = {text:'', cur:'', interim:'', active:true, paused:false, running:false, fails:0, err:'', final:false, rec:null, wait:0, onFinal:null};
+    this.job = job; this.listen(job); return job;
+  },
+  // Browsers end recognition after a silence or about a minute, so it is restarted until the answer ends.
+  listen(job){
+    clearTimeout(job.wait); job.wait=0;
+    if(!job.active || job.paused || job.running || job.err) return;
+    const rec = new SR(); job.rec = rec;
+    rec.lang='en-GB'; rec.continuous=true; rec.interimResults=true;
+    rec.onresult = e => {
+      let fin='', int='';
+      for(const res of e.results){ if(res.isFinal) fin+=' '+res[0].transcript; else int+=' '+res[0].transcript; }
+      job.cur=fin; job.interim=int; job.fails=0; this.paint(job);
+    };
+    rec.onerror = e => {
+      let why='';
+      if(e.error==='not-allowed'||e.error==='service-not-allowed') why='Live transcript was blocked or isn’t available here.';
+      else if(e.error==='audio-capture') why='Live transcript can’t find a microphone.';
+      else if(e.error==='language-not-supported') why='This browser can’t transcribe British English.';
+      else if(e.error==='network' && (++job.fails>=3 || navigator.onLine===false)) why='Live transcript needs the internet and can’t connect.';
+      if(why && job.active) this.toTyped(job, why);
+    };
+    rec.onend = () => { job.running=false; this.commit(job); if(!job.active) this.finish(job); else if(!job.paused && !job.err) job.wait=setTimeout(()=>this.listen(job),100+job.fails*1000); this.paint(job); };
+    try{ rec.start(); job.running=true; }catch(e){ this.toTyped(job,'Live transcript couldn’t start.'); return; }
+    this.paint(job);
+  },
+  // Swap the live transcript for a text box, keeping anything already heard.
+  toTyped(job, why){
+    if(job.typed) return;
+    clearTimeout(job.wait);
+    if(job.rec){ job.rec.onresult=job.rec.onend=job.rec.onerror=null; try{ job.rec.abort(); }catch(e){} }
+    this.commit(job); Object.assign(job,{active:false,running:false,final:true,typed:true,why});
+    if(this.job===job) this.job=null;
+    if(C && C.phase==='answer' && C.tx[C.i]===job) showTyped(job);
+  },
+  commit(job){ job.text=(job.text+' '+job.cur+' '+job.interim).replace(/\s+/g,' ').trim(); job.cur=job.interim=''; },
+  finish(job){ if(job.final) return; clearTimeout(job.wait); this.commit(job); job.final=true; job.onFinal?.(); },
+  pause(){ const j=this.job; if(!j||!j.active) return; j.paused=true; clearTimeout(j.wait); if(j.running) try{ j.rec.stop(); }catch(e){} },
+  resume(){ const j=this.job; if(!j||!j.active) return; j.paused=false; this.listen(j); },
+  stop(){
+    const j=this.job; this.job=null; if(!j) return;
+    j.active=false; clearTimeout(j.wait);
+    if(!j.running) return this.finish(j);
+    try{ j.rec.stop(); }catch(e){}
+    // the last few words can arrive just after stopping
+    setTimeout(()=>{ if(!j.final){ const rec=j.rec; rec.onresult=rec.onend=rec.onerror=null; try{ rec.abort(); }catch(e){} this.finish(j); } },2500);
+  },
+  paint(job){
+    const el=$('#liveTx'); if(!el || job!==this.job) return;
+    if(job.err && !(job.text||job.cur||job.interim)){ el.textContent=job.err; return; }
+    const said=(job.text+' '+job.cur).trim();
+    el.innerHTML = said||job.interim ? `${esc(said)} <i>${esc(job.interim)}</i>${job.err?`<br><i>${esc(job.err)}</i>`:''}` : '<i>Listening… start speaking.</i>';
+    el.scrollTop=el.scrollHeight;
+  }
+};
+const DICTATE_HINT = 'Tap the mic on your keyboard to dictate.';
+function showTyped(job){
+  const box=$('.live-tx'); if(!box) return;
+  box.innerHTML=`<div class="small" style="font-weight:700">Your answer</div>
+    <div class="small muted">${job.why?esc(job.why)+' ':''}${DICTATE_HINT}</div>
+    <textarea class="input bigbox" id="typedAnswer" aria-label="Your answer" placeholder="Type or dictate your answer">${esc(job.text)}</textarea>`;
+  $('#typedAnswer').oninput=e=>{ job.text=e.target.value; };
+}
+/* ---------- checklist marker: free word match against the strong-answer points ---------- */
+const CK_STOP = new Set('about above across acknowledge acknowledges active actual admit after again against ahead also always answer appropriate argues around asks avoid avoids back balance balanced balances based because before being between beyond both bring clear clearly comes concludes concrete considers could critiques describe describes discuss discusses does each early emphasises encourages ensures even every example examples explain explains explicitly explores first focus focuses form from gently genuine give gives good have helps highlights honest identifies ideally including into involve involves just keeps kind know knows like link links list lists made make makes meaningful mentions more most much need needs notes offers only open other others outline over own part people personal picks possible practical provides puts raises rather real realistic recognise recognises reflects relevant respects same shows simple simply some specific states stays strong suggests such take takes than that their them themselves then there these they thing things this those through towards under understand understanding understands uses using very view want what when where which while will with within without work would your'.split(' '));
+const CK_SAME = ['stop quit cease','senior consultant registrar supervisor boss','confidential confidentiality private privacy secret','safe safety unsafe','child children young paediatric','alcohol drink drunk drinking','sorry apologise apologises apology apologised','empathy empathetic compassion compassionate','upset distress distressed angry anger emotions emotion feelings feeling','family relatives relative parent parents wife husband','money cost costs funding expensive financial','report escalate escalates escalation inform','listen listens listening','choice choose autonomy decide decision','risk risks harm harms danger dangerous','tired burnout stress stressed','staff workforce staffing','poor deprivation deprived poverty inequality inequalities','cause causes causation causal','talk speak speaks conversation'];
+const ckStem = w => w.replace(/(isations?|ations?|ments?|ness|ingly|ities|ity|ings?|ies|edly|ed|ers?|ly|es|s|e|y)$/,m=>'').slice(0,9);
+const CK_MAP = (()=>{ const m={}; CK_SAME.forEach((g,i)=>g.split(' ').forEach(w=>m[w]='#'+i)); return m; })();
+const ckWords = t => new Set((t.toLowerCase().replace(/[’']/g,'').match(/[a-z]{4,}|\d+(?:\.\d+)?%?|nhs|gmc|mdt|sbar/g)||[]).filter(w=>!CK_STOP.has(w)).map(w=>CK_MAP[w]||ckStem(w)));
+function checklistHits(st, text){
+  const said=ckWords(text);
+  return st.s.map(p=>{ const keys=[...ckWords(p)], n=keys.filter(k=>said.has(k)).length; return n>=Math.min(2,keys.length) && n>0; });
+}
+function checklistHTML(st, text){
+  const hit=checklistHits(st,text);
+  return `<p class="small" style="margin:14px 0 0"><b>Looks covered: <span class="ckN">${hit.filter(Boolean).length}</span> of ${hit.length}</b></p>
+    <p class="tiny muted" style="margin:2px 0 0">A quick word match, not real marking. Tap to correct any tick. It can’t judge tone or structure.</p>
+    <ul class="checks">${st.s.map((x,i)=>`<li><label><input type="checkbox" ${hit[i]?'checked':''}><span>${esc(x)}</span></label></li>`).join('')}</ul>`;
+}
+function bindChecklist(box){ $$('.checks input',box).forEach(c=>c.onchange=()=>{ $('.ckN',box).textContent=$$('.checks input:checked',box).length; }); }
+
+function promptText(st){
+  const d=document.createElement('div'); d.innerHTML=st.p;
+  $$('.figure',d).forEach(f=>f.replaceWith('\n['+($('svg',f)?.getAttribute('aria-label')||'Figure')+']\n'));
+  $$('table',d).forEach(t=>t.replaceWith('\n'+$$('tr',t).map(tr=>[...tr.children].map(c=>c.textContent.trim()).join(' | ')).join('\n')+'\n'));
+  $$('ol',d).forEach(o=>o.replaceWith('\n'+[...o.children].map((li,i)=>(i+1)+'. '+li.textContent.trim()).join('\n')+'\n'));
+  $$('br',d).forEach(b=>b.replaceWith('\n'));
+  return d.textContent.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+const mmss = s => String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const markingText = (st,answer,used) => `STATION: ${promptText(st)}\nMY ANSWER: ${answer.trim()}\nTIME USED: ${mmss(used)}`;
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }catch(e){}
+  const ta=document.createElement('textarea'); ta.value=t; ta.style.cssText='position:fixed;opacity:0'; document.body.append(ta); ta.select();
+  let ok=false; try{ ok=document.execCommand('copy'); }catch(e){} ta.remove(); return ok;
+}
+
+/* ---------- timer ---------- */
+const Timer = {
+  total:0, endAt:0, remaining:0, paused:false, h:0, cb:null, minuteFired:false,
+  start(sec, cb){ this.stop(); this.total=sec; this.remaining=sec; this.endAt=Date.now()+sec*1000; this.paused=false; this.cb=cb; this.minuteFired = sec<=60; this.h=setInterval(()=>this.tick(),100); this.tick(); },
+  tick(){
+    if(this.paused) return;
+    this.remaining = (this.endAt-Date.now())/1000;
+    if(!this.minuteFired && this.remaining<=60){ this.minuteFired=true; this.cb.onMinute?.(); }
+    this.cb.onTick?.(this.remaining,this.total);
+    if(this.remaining<=0){ this.stop(); this.cb.onEnd?.(); }
+  },
+  pause(){ if(this.paused||!this.h) return; this.paused=true; this.remaining=(this.endAt-Date.now())/1000; },
+  resume(){ if(!this.paused) return; this.paused=false; this.endAt=Date.now()+this.remaining*1000; },
+  stop(){ clearInterval(this.h); this.h=0; }
+};
+
+/* ---------- state ---------- */
+let C = null; // current circuit
+let P = null; // current plan
+let view = 'setup';
+
+function setView(v){
+  if(C && C.phase && C.phase!=='done' && v!=='circuit' && !confirm('Leave the circuit in progress? Stations you have already rated are saved.')) return;
+  if(P && P.phase==='write' && !confirm('Leave this plan? It won’t be saved.')) return;
+  if(P){ if(P.phase==='write') Timer.stop(); P=null; }
+  if(v!=='circuit' && C){ endCircuit(true); }
+  view=v; $$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected', b.dataset.view===v || (v==='circuit'&&b.dataset.view==='setup')));
+  render();
+}
+$$('nav.tabs button').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+
+function render(){
+  const app = $('#app');
+  if(view==='setup') app.innerHTML = setupHTML(), bindSetup();
+  else if(view==='history') app.innerHTML = historyHTML(), bindHistory();
+  else if(view==='bank') app.innerHTML = bankHTML(), bindBank();
+  else if(view==='circuit') renderCircuit();
+  else if(view==='plan') app.innerHTML = planHTML(), bindPlan();
+  window.scrollTo(0,0);
+}
+
+/* ================= SETUP ================= */
+const timing = () => S.leeds ? {read:120, ans:6} : {read:S.readSec, ans:S.answerMin};
+function bankCount(c){ return STATIONS.filter(s=>s.c===c).length; }
+function totalCount(){ return Object.keys(CATS).reduce((t,k)=>t+(S.enabled[k]?S.counts[k]:0),0); }
+function rebalance(n){
+  const on = Object.keys(CATS).filter(k=>S.enabled[k]); if(!on.length) return;
+  Object.keys(CATS).forEach(k=>S.counts[k]=0);
+  let i=0, order=shuffle(on), guard=0;
+  while(n>0 && guard<500){ const k=order[i%order.length]; if(S.counts[k]<bankCount(k)){S.counts[k]++;n--;} i++; guard++; }
+}
+function setupHTML(){
+  const total = totalCount();
+  const done = DB.sessions.reduce((t,s)=>t+s.results.length,0);
+  return `
+  <div class="grid g2">
+    <section class="card">
+      <h2>Build your circuit</h2>
+      <p class="muted small" style="margin:6px 0 0">Choose how many stations and the category mix. Stations are shuffled${S.preferNew?', favouring ones you have practised least':''}.</p>
+      <div class="row" style="margin-top:18px;align-items:flex-end">
+        <label class="field">Number of stations
+          <div class="stepper"><button data-tot="-1" ${S.leeds?'disabled':''} aria-label="Fewer stations">−</button><span id="totN">${total}</span><button data-tot="1" ${S.leeds?'disabled':''} aria-label="More stations">+</button></div>
+        </label>
+        <div class="spacer"></div>
+        <button class="btn sm ghost" id="balance">Re-balance mix</button>
+        <button class="btn sm ghost" id="allCats">Select all</button>
+      </div>
+      <div class="cat-list">
+        ${Object.entries(CATS).map(([k,c])=>`
+        <div class="cat-row ${S.enabled[k]?'':'off'}">
+          <label class="switch" title="Include ${c.name}"><input type="checkbox" data-en="${k}" ${S.enabled[k]?'checked':''} aria-label="Include ${c.name}"></label>
+          <span class="dot" style="background:${c.color}"></span>
+          <div><div class="nm">${c.name}</div><div class="avail">${bankCount(k)} in bank</div></div>
+          <div class="spacer"></div>
+          <div class="stepper"><button data-cnt="${k}" data-d="-1" ${!S.enabled[k]||S.counts[k]<=0?'disabled':''} aria-label="Fewer ${c.name}">−</button><span>${S.enabled[k]?S.counts[k]:0}</span><button data-cnt="${k}" data-d="1" ${!S.enabled[k]||S.counts[k]>=bankCount(k)?'disabled':''} aria-label="More ${c.name}">+</button></div>
+        </div>`).join('')}
+      </div>
+    </section>
+
+    <section class="grid" style="align-content:start">
+      <div class="card">
+        <h2>Timing</h2>
+        <div class="row" style="margin-top:14px;gap:24px">
+          <label class="field">Reading time
+            <select class="input" id="readSec" ${S.leeds?'disabled':''}>${[30,60,90,120].map(v=>`<option value="${v}" ${timing().read==v?'selected':''}>${v<60?v+' sec':v/60+' min'}</option>`).join('')}</select>
+          </label>
+          <label class="field">Answer time
+            <div class="stepper"><button data-ans="-1" ${S.leeds?'disabled':''} aria-label="Less time">−</button><span id="ansMin">${timing().ans}</span><button data-ans="1" ${S.leeds?'disabled':''} aria-label="More time">+</button></div>
+          </label>
+          <span class="muted small" style="align-self:flex-end;padding-bottom:6px">minutes</span>
+        </div>
+        <p class="muted tiny" style="margin:10px 0 0">A chime sounds when reading ends and with one minute left; a bell sounds at the end.</p>
+      </div>
+
+      <div class="card">
+        <h2>Mode</h2>
+        <div style="display:flex;flex-direction:column;gap:14px;margin-top:14px">
+          <label class="switch"><input type="checkbox" id="record" ${S.record?'checked':''}> Record my answers (microphone)</label>
+          <label class="switch"><input type="checkbox" id="preferNew" ${S.preferNew?'checked':''}> Prefer stations I've done least</label>
+          <label class="switch"><input type="checkbox" id="partner" ${S.partner?'checked':''}> Partner mode</label>
+          <div id="partnerOpts" class="${S.partner?'':'hidden'}" style="padding:14px;border-radius:12px;background:var(--surface-2)">
+            <p class="small muted" style="margin:0 0 10px">One person reads the station aloud and plays the interviewer or actor, using hidden notes. The other answers.</p>
+            <div class="row">
+              <label class="field" style="flex:1">Person A<input class="input" id="nameA" value="${esc(S.nameA)}" placeholder="e.g. Amira"></label>
+              <label class="field" style="flex:1">Person B<input class="input" id="nameB" value="${esc(S.nameB)}" placeholder="e.g. Ben"></label>
+            </div>
+            <label class="switch" style="margin-top:12px"><input type="checkbox" id="alternate" ${S.alternate?'checked':''}> Swap roles after each station</label>
+            <p class="tiny muted" style="margin:6px 0 0">${S.alternate?'Person A answers first, then you swap.':'Person B reads every station and Person A answers every station.'}</p>
+          </div>
+          <label class="switch"><input type="checkbox" id="transcript" ${S.transcript&&SR?'checked':''} ${SR?'':'disabled'}> Live transcript of my answers</label>
+          ${SR?'':`<p class="tiny muted" style="margin:-6px 0 0">${TX_UNSUPPORTED}</p>`}
+          <label class="switch"><input type="checkbox" id="leeds" ${S.leeds?'checked':''}> Leeds mode</label>
+          ${S.leeds?`<p class="tiny muted" style="margin:-6px 0 0">8 stations, 2 min reading + 6 min answering, back to back with a bell at each change. Includes a notes box. You review and rate all the stations at the end.</p>`:''}
+          <label class="switch"><input type="checkbox" id="plan" ${S.plan?'checked':''}> Plan mode (silent)</label>
+          ${S.plan?`<p class="tiny muted" style="margin:-6px 0 0">One random station from the categories you’ve switched on, 2 minutes to write a plan, then compare it with a strong answer. No sound, no microphone.</p>`:''}
+        </div>
+      </div>
+
+      <button class="btn primary lg" id="go" ${S.plan||(total&&!(S.leeds&&total!==8))?'':'disabled'} style="justify-content:center">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        ${S.plan?'Start plan · 1 random station · 2 min':`Start ${total} station${total===1?'':'s'} · about ${Math.round(total*(timing().read/60+timing().ans+(S.leeds?0:1)))} min`}
+      </button>
+      ${!S.plan&&S.leeds&&total!==8?`<p class="muted small" style="text-align:center;margin:0">Leeds mode needs exactly 8 stations. Adjust the mix or press Re-balance mix${total<8?', and turn on more categories if needed':''}.</p>`:''}
+      ${done?`<p class="muted small" style="text-align:center;margin:0">${done} station${done===1?'':'s'} practised so far · <a href="#" id="toHist">view progress</a></p>`:''}
+      ${S.plan?plansHTML():''}
+      <p class="tiny muted offline-ok ${offlineReady?'':'hidden'}" id="offlineOk">✓ Saved on this device – works offline</p>
+    </section>
+  </div>`;
+}
+function bindSetup(){
+  const rr = () => { const y=window.scrollY; saveSettings(); render(); window.scrollTo(0,y); };
+  $$('[data-tot]').forEach(b=>b.onclick=()=>{ const n=Math.max(1,Math.min(totalCount()+ +b.dataset.tot, 30)); if(!Object.values(S.enabled).some(Boolean)) Object.keys(CATS).forEach(k=>S.enabled[k]=true); rebalance(n); rr(); });
+  $$('[data-cnt]').forEach(b=>b.onclick=()=>{ const k=b.dataset.cnt; S.counts[k]=Math.max(0,Math.min(bankCount(k),S.counts[k]+ +b.dataset.d)); rr(); });
+  $$('[data-en]').forEach(i=>i.onchange=()=>{ const k=i.dataset.en; S.enabled[k]=i.checked; if(i.checked && !S.counts[k]) S.counts[k]=1; if(S.leeds) rebalance(8); rr(); });
+  $('#balance').onclick=()=>{ rebalance(S.leeds?8:totalCount()||7); rr(); };
+  $('#allCats').onclick=()=>{ const n=S.leeds?8:Math.max(totalCount(),7); Object.keys(CATS).forEach(k=>S.enabled[k]=true); rebalance(n); rr(); };
+  $$('[data-ans]').forEach(b=>b.onclick=()=>{ S.answerMin=Math.max(1,Math.min(15,S.answerMin+ +b.dataset.ans)); rr(); });
+  $('#readSec').onchange=e=>{ S.readSec=+e.target.value; rr(); };
+  ['record','partner','alternate','preferNew'].forEach(id=>{ const el=$('#'+id); if(el) el.onchange=()=>{ S[id]=el.checked; rr(); }; });
+  $('#transcript').onchange=e=>{ S.transcript=e.target.checked; rr(); };
+  $('#leeds').onchange=e=>{
+    S.leeds=e.target.checked;
+    if(S.leeds){ S.leedsPrev={counts:{...S.counts},enabled:{...S.enabled}}; if(!Object.values(S.enabled).some(Boolean)) Object.keys(CATS).forEach(k=>S.enabled[k]=true); if(totalCount()!==8) rebalance(8); }
+    else if(S.leedsPrev){ S.counts=S.leedsPrev.counts; S.enabled=S.leedsPrev.enabled; S.leedsPrev=null; }
+    rr();
+  };
+  ['nameA','nameB'].forEach(id=>{ const el=$('#'+id); if(el) el.oninput=()=>{ S[id]=el.value.trim(); saveSettings(); }; });
+  $('#go').onclick=()=>S.plan?startPlan():startCircuit();
+  $('#plan').onchange=e=>{ S.plan=e.target.checked; rr(); };
+  bindPlans();
+  const th=$('#toHist'); if(th) th.onclick=e=>{e.preventDefault(); setView('history');};
+}
+
+/* ================= CIRCUIT ================= */
+function timesDone(){ const m={}; DB.sessions.forEach(s=>s.results.forEach(r=>{ m[r.stationId]=(m[r.stationId]||0)+1; })); return m; }
+function pickStations(){
+  const done = timesDone(); let picked=[];
+  Object.keys(CATS).forEach(k=>{
+    if(!S.enabled[k]||!S.counts[k]) return;
+    let pool = shuffle(STATIONS.filter(s=>s.c===k));
+    if(S.preferNew) pool.sort((a,b)=>(done[a.id]||0)-(done[b.id]||0));
+    picked.push(...pool.slice(0,S.counts[k]));
+  });
+  // shuffle, then try to avoid two of the same category in a row
+  picked = shuffle(picked);
+  for(let i=1;i<picked.length;i++){ if(picked[i].c===picked[i-1].c){ const j=picked.findIndex((s,x)=>x>i && s.c!==picked[i-1].c ); if(j>0) [picked[i],picked[j]]=[picked[j],picked[i]]; } }
+  return picked;
+}
+async function startCircuit(stations){
+  audioCtx();
+  const list = stations || pickStations();
+  if(!list.length) return toast('Pick at least one station');
+  let micOk = false;
+  if(S.record) micOk = await Mic.ensure();
+  const nameA = S.nameA || 'Person A', nameB = S.nameB || 'Person B';
+  const sess = { id:'s'+Date.now(), date:Date.now(), partner:S.partner, names:S.partner?[nameA,nameB]:null, readSec:timing().read, answerSec:timing().ans*60, results:[] };
+  if(S.leeds) sess.leeds=true;
+  DB.sessions.push(sess); save();
+  C = { sess, list, i:0, phase:'handover', micOk, audio:{}, probeIdx:0, answerStart:0, revealed:false, leeds:S.leeds, tx:{}, usedAt:{}, leedsNotes:{}, answered:0, reviewing:false, ending:false };
+  view='circuit'; render();
+}
+function roles(i){
+  if(!C.sess.partner) return {cand:null, int:null};
+  const [a,b]=C.sess.names;
+  if(!S.alternate) return {cand:a,int:b};
+  return i%2===0?{cand:a,int:b}:{cand:b,int:a};
+}
+function renderCircuit(){
+  const app=$('#app'), st=C.list[C.i];
+  if(C.phase==='handover') app.innerHTML=handoverHTML(st), bindHandover();
+  else if(C.phase==='reading'||C.phase==='answer') app.innerHTML=stationHTML(st), bindStation();
+  else if(C.phase==='review') app.innerHTML=reviewHTML(st), bindReview();
+  else if(C.phase==='done') app.innerHTML=summaryHTML(), bindSummary();
+}
+function dotsHTML(){ return `<div class="progress-dots" aria-label="Station ${C.i+1} of ${C.list.length}">${C.list.map((_,x)=>`<i class="${x<C.i?'done':x===C.i?'cur':''}"></i>`).join('')}</div>`; }
+
+function handoverHTML(st){
+  const r = roles(C.i);
+  return `<div class="handover card">
+    <div class="row" style="justify-content:center">${dotsHTML()}</div>
+    <div class="muted small" style="margin-top:18px;font-weight:600">STATION ${C.i+1} OF ${C.list.length}</div>
+    <div class="big">${catChip(st.c)}</div>
+    ${C.sess.partner?`
+      <div class="who"><div><div class="r">Answering</div><div class="n">${esc(r.cand)}</div></div><div><div class="r">Reading &amp; interviewing</div><div class="n">${esc(r.int)}</div></div></div>
+      <p class="muted small">${esc(r.int)}: read the station aloud during reading time. Your interviewer notes stay hidden until you reveal them – keep them out of ${esc(r.cand)}'s sight.</p>`
+    :`<p class="muted">Take a breath. You'll get ${fmt(C.sess.readSec)} to read the station, then ${C.sess.answerSec/60} minutes to answer${C.micOk?' – your answer will be recorded':''}.</p>`}
+    ${C.leeds?`<p class="muted small">Leeds mode: once you start, ${C.list.length>1?'the stations run back to back with a bell at each change':'a bell marks each change'}. ${C.list.length>1?'You review them all at the end.':''}</p>`:''}
+    <div class="row" style="justify-content:center;margin-top:20px">
+      <button class="btn ghost" id="quit">End circuit</button>
+      <button class="btn primary lg" id="begin">Start reading time</button>
+    </div>
+    <p class="tiny muted" style="margin-top:14px"><kbd>Space</kbd> pauses the timer during a station</p>
+  </div>`;
+}
+function bindHandover(){ $('#begin').onclick=()=>{ if(C.leeds) cue.end(); beginReading(); }; $('#quit').onclick=()=>finishCircuit(); }
+
+function stationHTML(st){
+  const r = roles(C.i), partner = C.sess.partner, reading = C.phase==='reading';
+  const intNotes = `${st.a?`<p style="margin:8px 0 0"><b>${st.c==='roleplay'?'Actor brief':'Instructions'}:</b> ${esc(st.a)}</p>`:''}
+     <p style="margin:12px 0 0"><b>Probing questions to ask</b> (use as time allows):</p><ul class="clean">${st.q.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>`;
+  return `
+  <div class="station-top">
+    ${dotsHTML()} <span class="muted small" style="font-weight:600">Station ${C.i+1} of ${C.list.length}</span> ${catChip(st.c)}
+    ${partner?`<span class="muted small">· <b>${esc(r.cand)}</b> answering, <b>${esc(r.int)}</b> interviewing</span>`:''}
+    <div class="spacer"></div>
+    <button class="btn sm ghost" id="quit">End circuit</button>
+  </div>
+  <div class="st-grid">
+    <div class="card timer-card">
+      <div class="ring-wrap ${reading?'reading':''}" id="ring">
+        <svg viewBox="0 0 260 260" aria-hidden="true"><circle class="ring-track" cx="130" cy="130" r="116" fill="none" stroke-width="14"/>
+        <circle class="ring-prog" id="ringProg" cx="130" cy="130" r="116" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="${2*Math.PI*116}" stroke-dashoffset="0"/></svg>
+        <div class="ring-center"><div class="ring-time" id="ringTime" role="timer" aria-live="off">${fmt(reading?C.sess.readSec:C.sess.answerSec)}</div>
+        <div class="ring-phase" id="ringPhase">${reading?'Reading time':'Answer'}</div></div>
+      </div>
+      ${reading? '' : (C.micOk?`<div class="rec" id="recBadge"><i></i>Recording</div><div class="meter" aria-hidden="true"><b id="meterBar"></b></div>`:`<div class="rec off"><i></i>Not recording</div>`)}
+      <div class="row" style="justify-content:center">
+        <button class="btn" id="pause">Pause</button>
+        ${reading?`<button class="btn primary" id="skip">Start answering</button>`:`<button class="btn primary" id="finish">Finish answer</button>`}
+      </div>
+    </div>
+    <div class="card">
+      <h2 style="margin-bottom:14px">${esc(st.t)}</h2>
+      <div class="prompt">${st.p}</div>
+      ${C.leeds?`<label class="field leeds-notes">Your notes<textarea class="input" id="leedsNotes" placeholder="Jot down key points while you read. They stay here while you answer.">${esc(C.leedsNotes[C.i]||'')}</textarea></label>`:''}
+      ${reading||(SR&&!S.transcript)?'':`<div class="live-tx"><div class="row"><div class="small" style="font-weight:700">Live transcript</div><div class="spacer"></div><button class="btn sm ghost" id="typeInstead">Type instead</button></div><div class="tx" id="liveTx"></div></div>`}
+      ${partner?`
+        <div class="panel-int">
+          <h3>Interviewer only — ${esc(r.int)}</h3>
+          <div class="blurbox ${C.revealed?'':'blur'}" id="intBox">
+            <div class="blur-content">${intNotes}</div>
+            <div class="reveal"><button class="btn" id="reveal">Reveal interviewer notes</button></div>
+          </div>
+          ${C.revealed?`<button class="btn sm ghost" id="hideInt" style="margin-top:8px">Hide notes</button>`:''}
+        </div>`
+      : (reading?'' : `
+        <div id="probeArea">${C.probeIdx>0?`<div class="probe-box">Follow-up: “${esc(st.q[C.probeIdx-1])}”</div>`:''}</div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn sm" id="probe" ${C.probeIdx>=st.q.length?'disabled':''}>${C.probeIdx?'Next follow-up question':'Ask me a follow-up question'}</button>
+          <span class="tiny muted">Interviewers often probe after a few minutes.</span>
+        </div>
+        ${st.a?`<details style="margin-top:16px"><summary class="small muted" style="cursor:pointer">Practising alone? Show the actor brief</summary><p class="small" style="margin-top:8px">${esc(st.a)}</p></details>`:''}`)}
+    </div>
+  </div>`;
+}
+function bindStation(){
+  const st=C.list[C.i];
+  $('#quit').onclick=()=>{ if(confirm(C.leeds&&C.answered?'End the circuit now? You’ll review the stations you’ve finished. The current one is dropped.':'End the circuit now? Rated stations are saved.')) { Timer.stop(); Mic.stop(); Scribe.stop(); if(C.leeds&&C.answered){ C.list=C.list.slice(0,C.answered); startReviews(); } else finishCircuit(); } };
+  const ln=$('#leedsNotes'); if(ln) ln.oninput=()=>{ C.leedsNotes[C.i]=ln.value; };
+  $('#pause').onclick=togglePause;
+  const sk=$('#skip'); if(sk) sk.onclick=()=>beginAnswer();
+  const fi=$('#finish'); if(fi) fi.onclick=()=>endAnswer(false);
+  const rv=$('#reveal'); if(rv) rv.onclick=()=>{ C.revealed=true; $('#intBox').classList.remove('blur'); rv.parentElement.remove(); };
+  const hi=$('#hideInt'); if(hi) hi.onclick=()=>{ C.revealed=false; $('#intBox').classList.add('blur'); hi.remove(); };
+  const pr=$('#probe'); if(pr) pr.onclick=()=>{ if(C.probeIdx<st.q.length){ C.probeIdx++; $('#probeArea').innerHTML=`<div class="probe-box">Follow-up: “${esc(st.q[C.probeIdx-1])}”</div>`; pr.textContent='Next follow-up question'; if(C.probeIdx>=st.q.length) pr.disabled=true; tone(520,0,.2,.12); } };
+  if(Timer.paused) { $('#pause').textContent='Resume'; $('#ring').classList.add('paused'); }
+}
+function paintRing(rem,total){
+  const p=$('#ringProg'), t=$('#ringTime'), w=$('#ring'); if(!p) return;
+  const C2=2*Math.PI*116; p.style.strokeDashoffset = C2*(1-Math.max(0,rem)/total);
+  t.textContent=fmt(rem);
+  if(C.phase==='answer'){ w.classList.toggle('warn', rem<=60 && rem>15); w.classList.toggle('crit', rem<=15); }
+}
+function togglePause(){
+  const b=$('#pause'), w=$('#ring'); if(!b) return;
+  if(Timer.paused){ Timer.resume(); Mic.resume(); Scribe.resume(); b.textContent='Pause'; w.classList.remove('paused'); $('#ringPhase').textContent = C.phase==='reading'?'Reading time':'Answer'; }
+  else { Timer.pause(); Mic.pause(); Scribe.pause(); b.textContent='Resume'; w.classList.add('paused'); $('#ringPhase').textContent='Paused'; }
+}
+function beginReading(){
+  C.phase='reading'; C.revealed=false; C.probeIdx=0; renderCircuit();
+  Timer.start(C.sess.readSec,{ onTick:paintRing, onEnd:()=>{ if(!C.leeds) cue.readEnd(); beginAnswer(); } });
+}
+function beginAnswer(){
+  if(C.leeds) cue.end();
+  const nb=$('#leedsNotes'), sel=nb && document.activeElement===nb ? [nb.selectionStart,nb.selectionEnd] : null;
+  Timer.stop(); C.phase='answer'; C.ending=false; renderCircuit();
+  if(sel){ $('#leedsNotes').focus({preventScroll:true}); $('#leedsNotes').setSelectionRange(...sel); }
+  C.answerStart=Date.now(); C.pausedFor=0;
+  if(C.micOk) Mic.start();
+  const job=C.tx[C.i]=Scribe.start();
+  if(job?.typed) showTyped(job);
+  const ti=$('#typeInstead'); if(ti) ti.onclick=()=>{ Scribe.toTyped(job,''); $('#typedAnswer')?.focus(); };
+  Timer.start(C.sess.answerSec,{ onTick:paintRing, onMinute:()=>{ cue.oneMin(); toast('One minute remaining'); }, onEnd:()=>{ cue.end(); endAnswer(true); } });
+}
+async function endAnswer(timeUp){
+  if(!C || C.phase!=='answer' || C.ending) return;
+  const cir=C, idx=C.i; cir.ending=true;
+  if(cir.leeds && !timeUp) cue.end();
+  const used = C.sess.answerSec - Math.max(0, Timer.paused?Timer.remaining:(Timer.endAt-Date.now())/1000);
+  Timer.stop();
+  C.used = Math.round(timeUp?C.sess.answerSec:used);
+  cir.usedAt[idx]=cir.used;
+  Scribe.stop();
+  const blob = C.micOk ? await Mic.stop() : null;
+  if(C!==cir || cir.reviewing || cir.phase!=='answer') return;
+  if(blob){ C.audio[C.i] = {url:URL.createObjectURL(blob), type:blob.type}; }
+  if(cir.leeds){
+    cir.answered=idx+1;
+    if(idx+1<cir.list.length){ cir.i++; beginReading(); window.scrollTo(0,0); } else startReviews();
+    return;
+  }
+  C.phase='review'; C.draft={scores:{}, notes:''}; renderCircuit();
+  if(timeUp) toast('Time’s up');
+}
+function startReviews(){ Mic.release(); C.reviewing=true; C.i=0; openReview(); }
+function openReview(){ C.used=C.usedAt[C.i]; C.phase='review'; C.draft={scores:{}, notes:''}; renderCircuit(); window.scrollTo(0,0); }
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space' && C && (C.phase==='reading'||C.phase==='answer') && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){ e.preventDefault(); togglePause(); }
+});
+
+/* ---------- review ---------- */
+function reviewHTML(st){
+  const r=roles(C.i), partner=C.sess.partner, au=C.audio[C.i];
+  const ext = au && au.type.includes('mp4')?'m4a':au && au.type.includes('ogg')?'ogg':'webm';
+  return `
+  <div class="station-top">${dotsHTML()} <span class="muted small" style="font-weight:600">Station ${C.i+1} of ${C.list.length} · review</span> ${catChip(st.c)}
+    <div class="spacer"></div><span class="muted small">Answered for ${fmt(C.used)}</span></div>
+  <div class="grid g2">
+    <section class="card">
+      <h2>${esc(st.t)}</h2>
+      <details style="margin-top:8px"><summary class="small muted" style="cursor:pointer">Show the station again</summary><div class="prompt small" style="margin-top:10px;font-size:.95rem">${st.p}</div></details>
+      <h3 style="margin-top:22px">What a strong answer covers</h3>
+      <ul class="clean strong">${st.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      <h3 style="margin-top:22px">Follow-up questions you might get</h3>
+      <ul class="clean muted">${st.q.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    </section>
+    <section class="grid" style="align-content:start">
+      <div class="card">
+        <h3>Your recording</h3>
+        ${au?`<audio controls src="${au.url}"></audio>
+          <div class="row" style="margin-top:8px"><a class="btn sm ghost" href="${au.url}" download="MMI-${C.i+1}-${st.id}.${ext}">Download recording</a><span class="tiny muted">Recordings are kept until you close this tab.</span></div>`
+        :`<p class="muted small" style="margin:6px 0 0">${C.micOk?'Nothing was captured for this station.':'Recording is off. Turn it on in the circuit settings to replay your answers.'}</p>`}
+      </div>
+      ${txCardHTML()}
+      ${C.leedsNotes[C.i]?.trim()?`<div class="card"><h3>Your station notes</h3><p class="small saved-notes">${esc(C.leedsNotes[C.i])}</p></div>`:''}
+      <div class="card">
+        <h3>${partner?`${esc(r.int)} rates ${esc(r.cand)}`:'Rate yourself'}</h3>
+        <p class="tiny muted" style="margin:4px 0 0">1 = poor · 3 = satisfactory · 5 = excellent</p>
+        <div class="rate-grid">
+          ${CRITERIA.map(c=>`<div class="crit">${c.n}<small>${c.d}</small></div>
+            <div class="scale" role="group" aria-label="${c.n}">${[1,2,3,4,5].map(v=>`<button data-k="${c.k}" data-v="${v}" aria-pressed="${C.draft.scores[c.k]===v}">${v}</button>`).join('')}</div>`).join('')}
+        </div>
+        <label class="field" style="margin-top:18px">Notes for next time<textarea class="input" id="notes" placeholder="What would you do differently?">${esc(C.draft.notes)}</textarea></label>
+        <div class="row" style="margin-top:16px">
+          <button class="btn ghost" id="skipRate">Skip rating</button><div class="spacer"></div>
+          <button class="btn primary" id="saveNext" disabled>${C.i+1<C.list.length?'Save &amp; next station':'Save &amp; finish'}</button>
+        </div>
+      </div>
+    </section>
+  </div>`;
+}
+function txCardHTML(){
+  const j=C.tx[C.i];
+  if(!j && SR && !S.transcript) return '';
+  const msg = j?.text ? 'Fix any mis-heard words before you copy.' : (j?.typed ? '' : 'No speech was picked up. ')+'You can type your answer here. '+DICTATE_HINT;
+  const wait = j && !j.final;
+  return `<div class="card" id="txCard">
+    <h3>${j?.typed?'Your answer':'Your transcript'}</h3>
+    <p class="tiny muted" style="margin:4px 0 8px" id="txMsg">${wait?'Finishing the last few words…':esc(msg)}</p>
+    <textarea class="input" id="txText" style="min-height:160px;font-size:16px" aria-label="Your transcript" ${wait?'disabled':''}>${esc(j?.text||'')}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" id="txCopy" ${wait?'disabled':''}>Copy for marking</button><button class="btn" id="txCheck" ${wait?'disabled':''}>Checklist marker</button></div>
+    <div id="ckBox"></div>
+  </div>`;
+}
+function bindTx(){
+  const ta=$('#txText'); if(!ta) return;
+  const j = C.tx[C.i] || (C.tx[C.i]={text:'',final:true});
+  const st=C.list[C.i], used=C.used;
+  if(!j.final) j.onFinal=()=>{ if($('#txText')===ta){ $('#txCard').outerHTML=txCardHTML(); bindTx(); } };
+  ta.oninput=()=>{ j.text=ta.value; };
+  $('#txCheck').onclick=()=>{ if(!ta.value.trim()) return toast('Add your answer first'); $('#ckBox').innerHTML=checklistHTML(st,ta.value); bindChecklist($('#ckBox')); };
+  $('#txCopy').onclick=async()=>{ toast(await copyText(markingText(st,ta.value,used)) ? 'Copied for marking' : 'Couldn’t copy – select the text and copy it yourself'); };
+}
+function bindReview(){
+  bindTx();
+  const btn=$('#saveNext');
+  const check=()=>{ btn.disabled = CRITERIA.some(c=>!C.draft.scores[c.k]); };
+  $$('.scale button').forEach(b=>b.onclick=()=>{ C.draft.scores[b.dataset.k]=+b.dataset.v; $$(`.scale button[data-k="${b.dataset.k}"]`).forEach(x=>x.setAttribute('aria-pressed', x===b)); check(); });
+  $('#notes').oninput=e=>C.draft.notes=e.target.value;
+  btn.onclick=()=>nextStation(true);
+  $('#skipRate').onclick=()=>nextStation(false);
+  check();
+}
+function nextStation(withScores){
+  const st=C.list[C.i], r=roles(C.i);
+  C.sess.results.push({ stationId:st.id, c:st.c, title:st.t, candidate:r.cand||S.soloName||'Me', scores:withScores?{...C.draft.scores}:null, notes:C.draft.notes.trim(), used:C.used, date:Date.now(), idx:C.i, answer:(C.tx[C.i]?.text||'').trim(), stationNotes:(C.leedsNotes[C.i]||'').trim() });
+  save();
+  C.i++;
+  if(C.i>=C.list.length) finishCircuit(); else if(C.reviewing) openReview(); else { C.phase='handover'; renderCircuit(); }
+}
+function endCircuit(silent){
+  Timer.stop(); Mic.stop(); Scribe.stop();
+  if(C){ if(!C.sess.results.length){ DB.sessions = DB.sessions.filter(s=>s!==C.sess); save(); } Object.values(C.audio).forEach(a=>{}); }
+  C=null; Mic.release();
+}
+function finishCircuit(){
+  Timer.stop();
+  if(!C.sess.results.length){ endCircuit(); view='setup'; render(); toast('Circuit ended – nothing saved'); return; }
+  C.phase='done'; renderCircuit(); Mic.release();
+}
+
+/* ---------- summary ---------- */
+function summaryHTML(){
+  const res=C.sess.results, rated=res.filter(r=>r.scores);
+  const crit = CRITERIA.map(c=>({...c, v:avg(rated.map(r=>r.scores[c.k]))}));
+  const overall = avg(rated.map(resultOverall));
+  const weakest = rated.length? [...crit].sort((a,b)=>a.v-b.v)[0] : null;
+  return `
+  <div class="card">
+    <div class="row"><div><h2>Circuit complete</h2><p class="muted small" style="margin:4px 0 0">${res.length} station${res.length===1?'':'s'} · ${fmtDT(C.sess.date)}</p></div>
+      <div class="spacer"></div><button class="btn" id="hist">View progress</button><button class="btn primary" id="again">New circuit</button></div>
+    <div class="kpis" style="margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+      <div class="kpi"><div class="l">Overall average</div><div class="v">${f1(overall)}<span class="muted small"> / 5</span></div></div>
+      ${crit.map(c=>`<div class="kpi"><div class="l">${c.n}</div><div class="v">${f1(c.v)}</div></div>`).join('')}
+    </div>
+    ${weakest?`<p class="notice" style="margin-top:16px">Lowest area this circuit: <b>${weakest.n}</b> (${f1(weakest.v)}). Re-read the strong-answer points for those stations.</p>`:''}
+    <table class="list" style="margin-top:16px">
+      <thead><tr><th>#</th><th>Station</th>${C.sess.partner?'<th>Candidate</th>':''}${CRITERIA.map(c=>`<th>${c.n}</th>`).join('')}<th>Avg</th><th>Recording</th></tr></thead>
+      <tbody>${res.map(r=>{ const au=C.audio[r.idx]; return `<tr><td>${r.idx+1}</td><td>${esc(r.title)}<div class="tiny muted">${CATS[r.c].name}</div></td>${C.sess.partner?`<td>${esc(r.candidate)}</td>`:''}
+        ${CRITERIA.map(c=>`<td>${r.scores?r.scores[c.k]:'–'}</td>`).join('')}<td class="score">${f1(resultOverall(r))}</td>
+        <td>${au?`<audio controls src="${au.url}" style="height:32px;min-width:180px;margin:0"></audio>`:'<span class="muted">–</span>'}</td></tr>`;}).join('')}</tbody>
+    </table>
+  </div>`;
+}
+function bindSummary(){
+  $('#again').onclick=()=>{ C=null; view='setup'; render(); };
+  $('#hist').onclick=()=>{ C=null; setView('history'); };
+}
+
+/* ================= PLAN MODE ================= */
+const PLAN_SEC = 120;
+const PLAN_TEMPLATE = 'Headline: \n\n1. \n2. \n3. \n\nVerdict: ';
+function startPlan(){
+  const done={}; DB.plans.forEach(p=>done[p.stationId]=(done[p.stationId]||0)+1);
+  let pool=STATIONS.filter(s=>S.enabled[s.c]); if(!pool.length) pool=STATIONS;
+  pool=shuffle(pool.filter(s=>s.id!==P?.st.id));
+  if(S.preferNew) pool.sort((a,b)=>(done[a.id]||0)-(done[b.id]||0));
+  P={st:pool[0], phase:'write', text:PLAN_TEMPLATE, saved:null};
+  view='plan'; render();
+  Timer.start(PLAN_SEC,{ onTick:paintPlan, onEnd:endPlan });
+}
+function paintPlan(rem,total){
+  const w=$('#ring'); if(!w) return;
+  $('#ringProg').style.strokeDashoffset=2*Math.PI*116*(1-Math.max(0,rem)/total);
+  $('#ringTime').textContent=$('#planLeft').textContent=fmt(rem);
+  w.classList.toggle('warn',rem<=30&&rem>10); w.classList.toggle('crit',rem<=10);
+}
+function savePlan(){
+  if(!P.saved){ if(!P.text.trim() || P.text.trim()===PLAN_TEMPLATE.trim()) return; P.saved={id:'p'+Date.now(), stationId:P.st.id, date:Date.now(), text:''}; DB.plans.push(P.saved); }
+  P.saved.text=P.text; save();
+}
+function endPlan(){ if(!P||P.phase!=='write') return; Timer.stop(); P.phase='compare'; savePlan(); render(); }
+function planHTML(){
+  const st=P.st, write=P.phase==='write';
+  const box=`<label class="field"><span>Your plan${write?` · <span id="planLeft">${fmt(PLAN_SEC)}</span> left`:''}</span><textarea class="input bigbox" id="planText">${esc(P.text)}</textarea></label>`;
+  const top=`<div class="station-top"><span class="muted small" style="font-weight:600">Plan mode${write?'':' · compare'}</span> ${catChip(st.c)}<div class="spacer"></div><button class="btn sm ghost" id="planQuit">Close</button></div>`;
+  if(write) return `${top}<div class="st-grid">
+    <div class="card timer-card"><div class="ring-wrap" id="ring">
+      <svg viewBox="0 0 260 260" aria-hidden="true"><circle class="ring-track" cx="130" cy="130" r="116" fill="none" stroke-width="14"/><circle class="ring-prog" id="ringProg" cx="130" cy="130" r="116" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="${2*Math.PI*116}"/></svg>
+      <div class="ring-center"><div class="ring-time" id="ringTime" role="timer">${fmt(PLAN_SEC)}</div><div class="ring-phase">Plan</div></div></div>
+      <button class="btn primary" id="planDone">Show strong answer</button></div>
+    <div class="card"><h2 style="margin-bottom:14px">${esc(st.t)}</h2><div class="prompt">${st.p}</div><div style="margin-top:20px">${box}</div></div></div>`;
+  return `${top}<div class="grid g2">
+    <section class="card"><h2>${esc(st.t)}</h2>
+      <details style="margin-top:8px"><summary class="small muted" style="cursor:pointer">Show the station again</summary><div class="prompt small" style="margin-top:10px;font-size:.95rem">${st.p}</div></details>
+      <h3 style="margin-top:22px">What a strong answer covers</h3><div id="planCk">${checklistHTML(st,P.text)}</div></section>
+    <section class="grid" style="align-content:start"><div class="card">${box}
+      <div class="row" style="margin-top:14px"><button class="btn" id="planCheck">Check again</button><div class="spacer"></div><button class="btn primary" id="planNext">Next random station</button></div></div>
+      ${plansHTML()}</section></div>`;
+}
+function bindPlan(){
+  $('#planText').oninput=e=>{ P.text=e.target.value; if(P.phase==='compare') savePlan(); };
+  $('#planQuit').onclick=()=>setView('setup');
+  if(P.phase==='write'){ $('#planDone').onclick=endPlan; return; }
+  bindChecklist($('#planCk'));
+  $('#planCheck').onclick=()=>{ $('#planCk').innerHTML=checklistHTML(P.st,P.text); bindChecklist($('#planCk')); toast('Checked'); };
+  $('#planNext').onclick=startPlan; bindPlans();
+}
+function plansHTML(){
+  if(!DB.plans.length) return '';
+  return `<details class="sess" id="pastPlans" style="margin-top:0"><summary><b>Past plans</b><span class="muted small">${DB.plans.length} saved</span></summary><div class="body">
+    ${[...DB.plans].reverse().map(p=>`<div style="border-top:1px solid var(--line);padding:10px 0"><div class="row"><b class="small">${esc(byId(p.stationId)?.t||'Station')}</b><span class="tiny muted">${fmtDT(p.date)}</span><div class="spacer"></div><button class="btn sm ghost danger" data-delplan="${esc(p.id)}">Delete</button></div><p class="small saved-notes">${esc(p.text)}</p></div>`).join('')}</div></details>`;
+}
+function bindPlans(){
+  $$('[data-delplan]').forEach(b=>b.onclick=()=>{ if(!confirm('Delete this plan?')) return; if(P?.saved?.id===b.dataset.delplan) P.saved=null; DB.plans=DB.plans.filter(p=>p.id!==b.dataset.delplan); save(); render(); });
+}
+
+/* ================= HISTORY ================= */
+let H = {person:'all', table:false};
+function allPeople(){ const s=new Set(); DB.sessions.forEach(x=>x.results.forEach(r=>s.add(r.candidate))); return [...s]; }
+function filteredSessions(){
+  return DB.sessions.map(s=>({...s, results:s.results.filter(r=>r.scores && (H.person==='all'||r.candidate===H.person))})).filter(s=>s.results.length).sort((a,b)=>a.date-b.date);
+}
+function historyHTML(){
+  const people=allPeople(), sess=filteredSessions(), all=sess.flatMap(s=>s.results);
+  if(!DB.sessions.length) return `<div class="card empty"><h2>No practice yet</h2><p>Complete a station and rate it – your scores will appear here.</p><div class="row" style="justify-content:center"><button class="btn primary" onclick="setView('setup')">Build a circuit</button><label class="btn" style="cursor:pointer">Import<input type="file" id="import" accept="application/json" hidden></label></div></div>`;
+  const crit = CRITERIA.map(c=>({...c, v:avg(all.map(r=>r.scores[c.k]))}));
+  const overall = avg(all.map(resultOverall));
+  const recent = sess.slice(-3).flatMap(s=>s.results), early = sess.slice(0,3).flatMap(s=>s.results);
+  const trend = sess.length>=4 ? avg(recent.map(resultOverall)) - avg(early.map(resultOverall)) : null;
+  const weakest = all.length?[...crit].sort((a,b)=>a.v-b.v)[0]:null;
+  return `
+  <div class="row" style="margin-bottom:18px"><h2>Your progress</h2><div class="spacer"></div>
+    ${people.length>1?`<label class="small muted" style="font-weight:600">Showing <select class="input" id="person" style="padding:6px 10px"><option value="all">Everyone</option>${people.map(p=>`<option ${H.person===p?'selected':''}>${esc(p)}</option>`).join('')}</select></label>`:''}
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="l">Stations rated</div><div class="v">${all.length}</div></div>
+    <div class="kpi"><div class="l">Circuits</div><div class="v">${sess.length}</div></div>
+    <div class="kpi"><div class="l">Overall average</div><div class="v">${f1(overall)}<span class="muted small"> / 5</span></div></div>
+    <div class="kpi"><div class="l">${trend==null?'Weakest area':'Last 3 vs first 3 circuits'}</div><div class="v" style="${trend==null?'font-size:1.25rem;padding-top:6px':''}">${trend==null?(weakest?weakest.n:'–'):(trend>=0?'+':'')+trend.toFixed(1)}</div></div>
+  </div>
+  <section class="card" style="margin-top:20px">
+    <div class="chart-head"><h3>Scores over time</h3><span class="muted small">average per circuit</span><div class="spacer"></div>
+      <button class="btn sm ghost" id="tblToggle">${H.table?'Show chart':'Show as table'}</button></div>
+    <div class="legend" id="legend">${CRITERIA.map(c=>`<span><i style="background:${c.color}"></i>${c.n}</span>`).join('')}<span><i style="background:var(--series-ink);height:3px"></i><b>Overall</b></span></div>
+    <div class="chart-box" id="lineChart" style="margin-top:10px"></div>
+  </section>
+  <div class="grid g2" style="margin-top:20px">
+    <section class="card"><h3>Average by category</h3><p class="tiny muted" style="margin:2px 0 10px">Overall score across all four criteria</p><div class="chart-box" id="catChart"></div></section>
+    <section class="card"><h3>By criterion</h3><p class="tiny muted" style="margin:2px 0 10px">All rated stations</p>
+      ${crit.map(c=>`<div style="margin:12px 0"><div class="row small" style="justify-content:space-between"><b>${c.n}</b><span class="score">${f1(c.v)}</span></div>
+      <div style="height:8px;border-radius:4px;background:#e8eef5;margin-top:5px"><div style="height:100%;width:${(c.v||0)/5*100}%;background:var(--blue);border-radius:4px"></div></div></div>`).join('')}
+      ${weakest?`<p class="notice small" style="margin-top:14px">Focus next on <b>${weakest.n.toLowerCase()}</b> – it's your lowest-rated area.</p>`:''}
+    </section>
+  </div>
+  <section class="card" style="margin-top:20px">
+    <div class="row"><h3>Circuit history</h3><div class="spacer"></div>
+      <button class="btn sm ghost" id="export">Export data</button>
+      <label class="btn sm ghost" style="cursor:pointer">Import<input type="file" id="import" accept="application/json" hidden></label>
+      <button class="btn sm ghost danger" id="clear">Clear all</button></div>
+    ${[...DB.sessions].sort((a,b)=>b.date-a.date).map(s=>{ const rated=s.results.filter(r=>r.scores); return `
+      <details class="sess"><summary><b>${fmtDT(s.date)}</b><span class="muted small">${s.results.length} station${s.results.length===1?'':'s'}${s.partner?' · partner mode':''}</span><div class="spacer"></div><span class="score">${f1(avg(rated.map(resultOverall)))}</span></summary>
+      <div class="body"><table class="list"><thead><tr><th>Station</th>${s.partner?'<th>Candidate</th>':''}${CRITERIA.map(c=>`<th>${c.n.slice(0,6)}.</th>`).join('')}<th>Notes</th></tr></thead>
+      <tbody>${s.results.map(r=>`<tr><td>${esc(r.title)}<div class="tiny muted">${CATS[r.c]?.name||''}</div></td>${s.partner?`<td>${esc(r.candidate)}</td>`:''}${CRITERIA.map(c=>`<td>${r.scores?r.scores[c.k]:'–'}</td>`).join('')}<td class="small muted" style="white-space:normal">${esc(r.notes)||''}${r.stationNotes?`<div class="saved-notes"><b>Station notes:</b> ${esc(r.stationNotes)}</div>`:''}${r.answer?`<div><button class="btn sm ghost" data-cp="${s.id}" data-ix="${s.results.indexOf(r)}">Copy for marking</button></div>`:''}</td></tr>`).join('')}</tbody></table>
+      <button class="btn sm ghost danger" data-del="${s.id}" style="margin-top:8px">Delete this circuit</button></div></details>`; }).join('')}
+  </section>`;
+}
+function bindHistory(){
+  $$('[data-cp]').forEach(b=>b.onclick=async()=>{ const x=DB.sessions.find(s=>s.id===b.dataset.cp)?.results[+b.dataset.ix], st=x&&byId(x.stationId); if(st) toast(await copyText(markingText(st,x.answer,x.used)) ? 'Copied for marking' : 'Couldn’t copy'); });
+  const p=$('#person'); if(p) p.onchange=()=>{ H.person=p.value; render(); };
+  const tt=$('#tblToggle'); if(tt) tt.onclick=()=>{ H.table=!H.table; render(); };
+  $('#export')&&($('#export').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'})); a.download='mmi-progress-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); });
+  $('#import')&&($('#import').onchange=e=>{ const f=e.target.files[0]; if(!f) return; f.text().then(t=>{ try{ const d=JSON.parse(t); if(!Array.isArray(d.sessions)) throw 0; const ids=new Set(DB.sessions.map(s=>s.id)); d.sessions.forEach(s=>{ if(!ids.has(s.id)) DB.sessions.push(s); }); const pid=new Set(DB.plans.map(p=>p.id)); (d.plans||[]).forEach(p=>{ if(!pid.has(p.id)) DB.plans.push(p); }); save(); toast('Imported'); render(); }catch(err){ toast('That file isn’t an MMI export'); } }); });
+  $('#clear')&&($('#clear').onclick=()=>{ if(confirm('Delete ALL saved scores and history, including plans? This cannot be undone.')){ DB.sessions=[]; DB.plans=[]; save(); render(); } });
+  $$('[data-del]').forEach(b=>b.onclick=()=>{ if(confirm('Delete this circuit?')){ DB.sessions=DB.sessions.filter(s=>s.id!==b.dataset.del); save(); render(); } });
+  if($('#lineChart')) drawLine(); if($('#catChart')) drawCats();
+}
+
+function drawLine(){
+  const box=$('#lineChart'), sess=filteredSessions();
+  const pts = sess.map(s=>{ const o={date:s.date, n:s.results.length}; CRITERIA.forEach(c=>o[c.k]=avg(s.results.map(r=>r.scores[c.k]))); o.overall=avg(s.results.map(resultOverall)); return o; });
+  if(!pts.length){ box.innerHTML='<div class="empty small">Rate a station to start your chart.</div>'; return; }
+  if(H.table){
+    box.innerHTML=`<table class="list"><thead><tr><th>Circuit</th><th>Stations</th>${CRITERIA.map(c=>`<th>${c.n}</th>`).join('')}<th>Overall</th></tr></thead><tbody>${pts.map(p=>`<tr><td>${fmtDT(p.date)}</td><td>${p.n}</td>${CRITERIA.map(c=>`<td>${f1(p[c.k])}</td>`).join('')}<td class="score">${f1(p.overall)}</td></tr>`).join('')}</tbody></table>`;
+    return;
+  }
+  const W=Math.max(320,box.clientWidth), Hh=300, m={l:36,r:16,t:12,b:34}, iw=W-m.l-m.r, ih=Hh-m.t-m.b;
+  const x = i => m.l + (pts.length===1? iw/2 : i*iw/(pts.length-1));
+  const y = v => m.t + ih - (v-1)/4*ih;
+  const series=[...CRITERIA.map(c=>({k:c.k,color:c.color,w:2})), {k:'overall',color:'var(--series-ink)',w:2.5}];
+  const step = Math.ceil(pts.length/Math.max(1,Math.floor(iw/90)));
+  let svg=`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Line chart of average scores per circuit">`;
+  [1,2,3,4,5].forEach(v=>{ svg+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#e6edf4" ${v===1?'':'stroke-dasharray="2 4"'}/><text x="${m.l-10}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#7890a8">${v}</text>`; });
+  pts.forEach((p,i)=>{ if(i%step===0||i===pts.length-1) svg+=`<text x="${x(i)}" y="${Hh-10}" text-anchor="middle" font-size="11" fill="#7890a8">${new Date(p.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</text>`; });
+  series.forEach(s=>{
+    if(pts.length>1) svg+=`<polyline fill="none" stroke="${s.color}" stroke-width="${s.w}" stroke-linejoin="round" stroke-linecap="round" points="${pts.map((p,i)=>x(i)+','+y(p[s.k])).join(' ')}"/>`;
+    if(pts.length<=12 || s.k==='overall') pts.forEach((p,i)=>svg+=`<circle cx="${x(i)}" cy="${y(p[s.k])}" r="${s.k==='overall'?4.5:3.5}" fill="${s.color}" stroke="#fff" stroke-width="2"/>`);
+  });
+  svg+=`<line id="xh" x1="0" x2="0" y1="${m.t}" y2="${m.t+ih}" stroke="#9fb3c8" stroke-width="1" visibility="hidden"/>`;
+  svg+=`<rect x="${m.l-10}" y="0" width="${iw+20}" height="${Hh}" fill="transparent" id="hit"/></svg><div class="tt hidden" id="tt"></div>`;
+  box.innerHTML=svg;
+  const hit=$('#hit',box), tt=$('#tt',box), xh=$('#xh',box), svgEl=$('svg',box);
+  const show = ev => {
+    const r=svgEl.getBoundingClientRect(), sx=(ev.clientX-r.left)*W/r.width;
+    let i = pts.length===1?0:Math.round((sx-m.l)/(iw/(pts.length-1))); i=Math.max(0,Math.min(pts.length-1,i));
+    const p=pts[i]; xh.setAttribute('x1',x(i)); xh.setAttribute('x2',x(i)); xh.setAttribute('visibility','visible');
+    tt.innerHTML=`<div class="h">${fmtDT(p.date)} · ${p.n} station${p.n===1?'':'s'}</div>${CRITERIA.map(c=>`<div class="r"><span><i style="background:${c.color}"></i>${c.n}</span><b>${f1(p[c.k])}</b></div>`).join('')}<div class="r" style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><span><i style="background:var(--series-ink)"></i>Overall</span><b>${f1(p.overall)}</b></div>`;
+    tt.classList.remove('hidden');
+    const px = x(i)*r.width/W; tt.style.left=Math.max(95,Math.min(r.width-95,px))+'px'; tt.style.top=(Math.min(...series.map(s=>y(p[s.k])))*r.height/Hh - 10)+'px';
+  };
+  hit.addEventListener('mousemove',show); hit.addEventListener('touchstart',e=>show(e.touches[0]),{passive:true});
+  hit.addEventListener('mouseleave',()=>{ tt.classList.add('hidden'); xh.setAttribute('visibility','hidden'); });
+}
+function drawCats(){
+  const box=$('#catChart'), all=filteredSessions().flatMap(s=>s.results);
+  const rows = Object.entries(CATS).map(([k,c])=>{ const rs=all.filter(r=>r.c===k); return {k,name:c.name,n:rs.length,v:avg(rs.map(resultOverall))}; });
+  box.innerHTML = rows.map(r=>`<div class="row" style="gap:10px;margin:9px 0;flex-wrap:nowrap" title="${r.name}: ${r.v==null?'not practised':f1(r.v)+' from '+r.n+' station'+(r.n===1?'':'s')}">
+    <div class="small" style="width:140px;flex:none;font-weight:600">${r.name}</div>
+    <div style="flex:1;height:14px;position:relative">${r.v==null?`<div class="tiny muted" style="line-height:14px">not practised yet</div>`:`<div style="height:100%;width:${r.v/5*100}%;background:var(--series-1);border-radius:0 4px 4px 0"></div>`}</div>
+    <div class="small score" style="width:28px;text-align:right">${f1(r.v)}</div><div class="tiny muted" style="width:34px">n=${r.n}</div></div>`).join('');
+}
+window.addEventListener('resize',()=>{ if(view==='history' && $('#lineChart') && !H.table){ clearTimeout(window._rz); window._rz=setTimeout(drawLine,120);} });
+
+/* ================= BANK ================= */
+let B={cat:'all', q:''};
+function bankHTML(){
+  const done=timesDone();
+  const list=STATIONS.filter(s=>(B.cat==='all'||s.c===B.cat) && (!B.q || (s.t+' '+s.p).toLowerCase().includes(B.q.toLowerCase())));
+  return `<div class="row" style="margin-bottom:16px"><h2>Station bank</h2><span class="muted small">${STATIONS.length} stations</span><div class="spacer"></div>
+    <input class="input" id="bq" placeholder="Search stations" value="${esc(B.q)}" style="width:220px">
+    <select class="input" id="bc"><option value="all">All categories</option>${Object.entries(CATS).map(([k,c])=>`<option value="${k}" ${B.cat===k?'selected':''}>${c.name} (${bankCount(k)})</option>`).join('')}</select></div>
+  <div class="grid" style="gap:10px">${list.map(s=>`<div class="bank-item">${catChip(s.c)}<div class="t">${esc(s.t)}</div><div class="spacer"></div>
+    <span class="tiny muted">${done[s.id]?`practised ${done[s.id]}×`:'new'}</span><button class="btn sm" data-one="${s.id}">Practise</button></div>`).join('')||'<div class="empty">No stations match.</div>'}</div>
+  <p class="tiny muted" style="margin-top:16px">Practising a single station uses your current timing, recording and partner settings.</p>`;
+}
+function bindBank(){
+  $('#bq').oninput=e=>{ B.q=e.target.value; const pos=e.target.selectionStart; render(); const n=$('#bq'); n.focus(); n.setSelectionRange(pos,pos); };
+  $('#bc').onchange=e=>{ B.cat=e.target.value; render(); };
+  $$('[data-one]').forEach(b=>b.onclick=()=>startCircuit([byId(b.dataset.one)]));
+}
+
+window.addEventListener('beforeunload',e=>{ if(C && (C.phase==='reading'||C.phase==='answer'||(C.reviewing&&C.phase==='review')) || P?.phase==='write'){ e.preventDefault(); e.returnValue=''; } });
+render();
+
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{ offlineReady=true; $('#offlineOk')?.classList.remove('hidden'); }).catch(()=>{});
+}
+</script>
+</body>
+</html>
