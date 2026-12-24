@@ -779,6 +779,10 @@ function setupHTML(){
   const total = totalCount();
   const done = DB.sessions.reduce((t,s)=>t+s.results.length,0);
   return `
+  <a class="card row" href="quickfire/" style="flex-wrap:nowrap;margin-bottom:20px;padding:16px 24px;color:inherit;text-decoration:none">
+    <div><h2>Quick-Fire</h2><span class="muted small">Rapid knowledge checks, marked instantly</span></div>
+    <div class="spacer"></div><span class="btn primary">Open</span>
+  </a>
   <div class="grid g2">
     <section class="card">
       <h2>Build your circuit</h2>

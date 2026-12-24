@@ -1,6 +1,6 @@
 // Saves every file on the device, then always loads from there.
 // When online, it quietly fetches newer copies for the next launch.
-const CACHE = 'mmi-prep-v1';
+const CACHE = 'mmi-prep-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -12,6 +12,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (new URL(req.url).pathname.includes('/quickfire/')) return; // Quick-Fire has its own offline copy
   const key = req.mode === 'navigate' ? './index.html' : req;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
